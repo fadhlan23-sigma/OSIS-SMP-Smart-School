@@ -1,0 +1,2413 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Website Resmi OSIS SMP Smart School</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            osisBlue: '#1565a8',
+            osisDarkBlue: '#0e4575',
+            osisGold: '#eab308',
+            aliceBlue: '#f0f8ff',
+            softSky: '#e6f2ff'
+          }
+        }
+      }
+    }
+  </script>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    /* Scrollbar kustom bertema biru langit dan biru OSIS */
+    .no-scrollbar::-webkit-scrollbar {
+      height: 6px;
+      width: 6px;
+    }
+    .no-scrollbar::-webkit-scrollbar-track {
+      background: #dbeafe;
+      border-radius: 9999px;
+    }
+    .no-scrollbar::-webkit-scrollbar-thumb {
+      background: #1565a8;
+      border-radius: 9999px;
+    }
+
+    .angle-bar-25 {
+      transform: skewX(-25deg);
+    }
+    .unskew-25 {
+      transform: skewX(25deg);
+    }
+
+    /* Kanvas wrapper untuk Zoom In / Zoom Out saat Mode Edit */
+    #canvaStage {
+      transform-origin: top center;
+      transition: transform 0.15s ease;
+    }
+
+    /* Mode Edit Langsung ala Canva */
+    body.canva-edit-mode .editable-item {
+      outline: 2px dashed #1565a8;
+      outline-offset: 3px;
+      cursor: grab;
+      position: relative;
+      transition: outline-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    body.canva-edit-mode .editable-item:hover {
+      outline-color: #eab308;
+    }
+    body.canva-edit-mode .editable-item.is-selected {
+      outline: 2.5px solid #0e4575;
+      box-shadow: 0 0 0 4px rgba(234, 179, 8, 0.55);
+      z-index: 30;
+    }
+    body.canva-edit-mode .editable-item.is-dragging {
+      cursor: grabbing;
+    }
+
+    /* Node tambahan: Kolom Kata, Bangun Datar, Foto */
+    .custom-canvas-node {
+      position: absolute;
+      z-index: 35;
+      user-select: none;
+      pointer-events: auto;
+    }
+    body.canva-edit-mode .custom-canvas-node {
+      outline: 2px dashed #1565a8;
+      outline-offset: 2px;
+      cursor: grab;
+    }
+    body.canva-edit-mode .custom-canvas-node.is-selected {
+      outline: 2.5px solid #0e4575;
+      box-shadow: 0 0 0 4px rgba(234, 179, 8, 0.55);
+      z-index: 40;
+    }
+
+    /* Efek tambahan ala Canva */
+    .canva-effect-shadow {
+      box-shadow: 0 12px 24px -6px rgba(14, 69, 117, 0.28) !important;
+    }
+    .canva-effect-gold-glow {
+      box-shadow: 0 0 0 3px #eab308, 0 10px 20px rgba(234, 179, 8, 0.35) !important;
+    }
+    .canva-effect-skew25 {
+      transform: skewX(-25deg);
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-modal {
+      animation: fadeIn 0.2s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-[#e6f2ff] text-[#0e4575] antialiased selection:bg-[#1565a8] selection:text-white overflow-x-hidden">
+
+  <!-- Wrapper utama kanvas yang bisa di-zoom -->
+  <div id="canvaStage" class="relative min-h-screen bg-[#e6f2ff]">
+
+    <!-- =========================================================
+         NAVBAR STICKY
+         ========================================================= -->
+    <header data-canva-id="navbar-header" class="editable-item sticky top-0 z-40 bg-[#f0f8ff]/95 backdrop-blur border-b-2 border-[#1565a8] text-[#0e4575]">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 shrink-0">
+          <a href="#home" class="flex items-center gap-2 shrink-0 group" title="OSIS SMP Smart School">
+            <img src="Logo OSIS SMP ss.jpg" alt="Logo OSIS SMP Smart School"
+              onerror="this.onerror=null;this.src='https://placehold.co/80x80/1565a8/eab308?text=OSIS';"
+              class="w-10 h-10 rounded-lg object-contain bg-[#f0f8ff] p-0.5 border-2 border-[#eab308] shrink-0" />
+          </a>
+
+          <button id="authNavBtn" type="button" onclick="openAuthModal()"
+            class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-[#1565a8] border-2 border-[#eab308] text-white hover:bg-[#0e4575]">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"/>
+            </svg>
+            <span id="authNavBtnText">Login</span>
+          </button>
+        </div>
+
+        <nav class="hidden md:flex items-center gap-1 lg:gap-2 text-sm font-semibold text-[#0e4575]">
+          <a href="#home" class="px-3 py-2 rounded-lg hover:bg-[#dbeafe] hover:text-[#1565a8] transition">Home</a>
+          <a href="#visi-misi" class="px-3 py-2 rounded-lg hover:bg-[#dbeafe] hover:text-[#1565a8] transition">Visi Misi &amp; Proker</a>
+          <a href="#anggota" class="px-3 py-2 rounded-lg hover:bg-[#dbeafe] hover:text-[#1565a8] transition">Anggota OSIS</a>
+          <a href="#kas" class="px-3 py-2 rounded-lg hover:bg-[#dbeafe] hover:text-[#1565a8] transition">Uang Kas</a>
+          <a href="#berita" class="px-3 py-2 rounded-lg hover:bg-[#dbeafe] hover:text-[#1565a8] transition">Berita</a>
+          <a href="#saran" class="px-3 py-2 rounded-lg hover:bg-[#dbeafe] hover:text-[#1565a8] transition">Kritik &amp; Saran</a>
+        </nav>
+
+        <button type="button" onclick="toggleMobileMenu()" class="md:hidden p-2 rounded-lg text-[#0e4575] hover:bg-[#dbeafe]" aria-label="Buka Menu">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
+        </button>
+      </div>
+
+      <div id="mobileMenu" class="hidden md:hidden border-t border-[#1565a8]/30 bg-[#f0f8ff] px-4 py-3 space-y-1 text-sm font-semibold text-[#0e4575]">
+        <a href="#home" onclick="toggleMobileMenu()" class="block px-3 py-2 rounded-lg hover:bg-[#dbeafe]">Home</a>
+        <a href="#visi-misi" onclick="toggleMobileMenu()" class="block px-3 py-2 rounded-lg hover:bg-[#dbeafe]">Visi Misi &amp; Proker</a>
+        <a href="#anggota" onclick="toggleMobileMenu()" class="block px-3 py-2 rounded-lg hover:bg-[#dbeafe]">Anggota OSIS</a>
+        <a href="#kas" onclick="toggleMobileMenu()" class="block px-3 py-2 rounded-lg hover:bg-[#dbeafe]">Uang Kas</a>
+        <a href="#berita" onclick="toggleMobileMenu()" class="block px-3 py-2 rounded-lg hover:bg-[#dbeafe]">Berita</a>
+        <a href="#saran" onclick="toggleMobileMenu()" class="block px-3 py-2 rounded-lg hover:bg-[#dbeafe]">Kritik &amp; Saran</a>
+      </div>
+    </header>
+
+    <!-- =========================================================
+         BAGIAN 1: HOME
+         ========================================================= -->
+    <section id="home" data-canva-id="section-home" class="editable-item relative min-h-[72vh] flex items-center overflow-hidden bg-[#dbeafe] py-10 sm:py-14 px-4 sm:px-6 lg:px-8 border-b-2 border-[#1565a8]">
+      <img id="homeBgImg"
+        src="https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=1600&q=80"
+        onerror="this.onerror=null;this.src='https://placehold.co/1600x900/dbeafe/1565a8?text=SMP+Smart+School';"
+        alt="Latar Belakang SMP Smart School"
+        class="absolute inset-0 w-full h-full object-cover object-center opacity-80" />
+      <div class="absolute inset-0 bg-gradient-to-r from-[#f0f8ff]/75 via-[#e6f2ff]/45 to-transparent"></div>
+      <div class="hidden sm:block absolute -right-10 top-6 w-64 h-5 bg-[#1565a8]/85 angle-bar-25 border-y border-[#eab308]"></div>
+      <div class="hidden sm:block absolute right-12 bottom-10 w-52 h-4 bg-[#eab308]/90 angle-bar-25"></div>
+
+      <div class="relative z-10 max-w-7xl w-full mx-auto">
+        <div data-canva-id="home-bubble"
+          class="editable-item max-w-xl p-5 sm:p-8 rounded-tr-3xl rounded-bl-3xl rounded-tl-md rounded-br-md bg-[#f0f8ff]/90 backdrop-blur-[2px] border-2 border-[#1565a8] shadow-lg text-left">
+
+          <div class="flex items-center gap-3 mb-3">
+            <img src="Logo OSIS SMP ss.jpg" alt="Logo OSIS SMP Smart School"
+              onerror="this.onerror=null;this.src='https://placehold.co/80x80/1565a8/eab308?text=OSIS';"
+              class="w-11 h-11 sm:w-14 sm:h-14 rounded-xl object-contain bg-[#f0f8ff] p-1 border-2 border-[#eab308] shrink-0" />
+            <span id="txtHeroBadge" data-canva-id="txtHeroBadge"
+              class="editable-item inline-block px-3 py-0.5 rounded bg-[#1565a8] border border-[#eab308] text-[10px] sm:text-xs font-bold tracking-wider uppercase text-[#eab308]"></span>
+          </div>
+
+          <h1 id="txtHeroTitle" data-canva-id="txtHeroTitle"
+            class="editable-item text-xl sm:text-4xl font-bold text-[#0e4575] tracking-tight leading-snug mb-2.5"></h1>
+
+          <p id="txtHeroSubtitle" data-canva-id="txtHeroSubtitle"
+            class="editable-item text-xs sm:text-base text-[#0e4575] font-medium mb-5 leading-relaxed"></p>
+
+          <div class="flex flex-wrap gap-2.5">
+            <a id="txtHeroBtn1" data-canva-id="txtHeroBtn1" href="#visi-misi"
+              class="editable-item px-4 py-2 sm:px-5 sm:py-2.5 rounded-tr-xl rounded-bl-xl rounded-tl rounded-br bg-[#1565a8] text-white font-semibold text-xs sm:text-sm border border-[#eab308] hover:bg-[#0e4575] transition"></a>
+            <a id="txtHeroBtn2" data-canva-id="txtHeroBtn2" href="#kas"
+              class="editable-item px-4 py-2 sm:px-5 sm:py-2.5 rounded-tr-xl rounded-bl-xl rounded-tl rounded-br bg-[#dbeafe] border-2 border-[#1565a8] text-[#0e4575] font-semibold text-xs sm:text-sm hover:bg-[#f0f8ff] transition"></a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         BAGIAN 2: VISI, MISI & PROGRAM KERJA
+         ========================================================= -->
+    <section id="visi-misi" data-canva-id="section-visi" class="editable-item relative py-16 bg-[#e6f2ff] border-b-2 border-[#1565a8] overflow-hidden">
+      <div class="hidden md:block absolute -left-8 top-10 w-64 h-3 bg-[#1565a8] angle-bar-25"></div>
+      <div class="hidden md:block absolute right-6 bottom-8 w-56 h-3 bg-[#eab308] angle-bar-25"></div>
+
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+        <div data-canva-id="visi-header"
+          class="editable-item p-5 sm:p-6 rounded-tr-2xl rounded-bl-2xl rounded-tl rounded-br bg-[#f0f8ff] border-2 border-[#eab308] text-center max-w-2xl mx-auto mb-10 shadow-sm">
+          <h2 id="txtVisiSectionTitle" data-canva-id="txtVisiSectionTitle" class="editable-item text-2xl sm:text-3xl font-bold text-[#1565a8] mb-1.5"></h2>
+          <p id="txtVisiSectionSub" data-canva-id="txtVisiSectionSub" class="editable-item text-[#1565a8] font-medium text-xs sm:text-base"></p>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-6 mb-12">
+          <div data-canva-id="visi-card"
+            class="editable-item p-6 rounded-tr-3xl rounded-bl-3xl rounded-tl-md rounded-br-md bg-[#f0f8ff] border-2 border-[#eab308] shadow-sm">
+            <div class="inline-flex items-center justify-center px-3 py-1 rounded bg-[#1565a8] border border-[#eab308] text-[#eab308] text-xs font-bold mb-3 angle-bar-25">
+              <span class="unskew-25">VISI</span>
+            </div>
+            <h3 id="txtVisiLabel" data-canva-id="txtVisiLabel" class="editable-item text-lg font-bold text-[#0e4575] mb-2"></h3>
+            <p id="visiText" data-canva-id="visiText" class="editable-item text-[#0e4575] text-sm sm:text-base leading-relaxed whitespace-pre-line"></p>
+          </div>
+
+          <div data-canva-id="misi-card"
+            class="editable-item p-6 rounded-tr-3xl rounded-bl-3xl rounded-tl-md rounded-br-md bg-[#f0f8ff] border-2 border-[#1565a8] shadow-sm">
+            <div class="inline-flex items-center justify-center px-3 py-1 rounded bg-[#1565a8] border border-[#eab308] text-[#eab308] text-xs font-bold mb-3 angle-bar-25">
+              <span class="unskew-25">MISI</span>
+            </div>
+            <h3 id="txtMisiLabel" data-canva-id="txtMisiLabel" class="editable-item text-lg font-bold text-[#0e4575] mb-2"></h3>
+            <p id="misiText" data-canva-id="misiText" class="editable-item text-[#0e4575] text-sm sm:text-base leading-relaxed whitespace-pre-line"></p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-end justify-between gap-4 mb-5 pt-4 border-t-2 border-[#1565a8]">
+          <div data-canva-id="proker-header" class="editable-item p-4 rounded-tr-2xl rounded-bl-2xl bg-[#f0f8ff] border-2 border-[#1565a8] flex-1 shadow-sm">
+            <h3 id="txtProkerTitle" data-canva-id="txtProkerTitle" class="editable-item text-xl sm:text-2xl font-bold text-[#1565a8]"></h3>
+            <p id="txtProkerSub" data-canva-id="txtProkerSub" class="editable-item text-xs sm:text-sm text-[#0e4575] mt-1"></p>
+          </div>
+          <button type="button" onclick="openAdminPanel('proker')" class="admin-only hidden text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-lg bg-[#1565a8] text-white border-2 border-[#eab308] hover:bg-[#0e4575] transition">
+            + Kelola Proker
+          </button>
+        </div>
+
+        <div id="prokerContainer" class="flex gap-5 overflow-x-auto pb-3 no-scrollbar snap-x snap-mandatory"></div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         BAGIAN 3: ANGGOTA OSIS
+         ========================================================= -->
+    <section id="anggota" data-canva-id="section-anggota" class="editable-item relative py-16 bg-[#f0f8ff] border-b-2 border-[#1565a8] overflow-hidden">
+      <div class="hidden md:block absolute right-8 top-8 w-64 h-3 bg-[#1565a8] angle-bar-25"></div>
+      <div class="hidden md:block absolute left-10 bottom-8 w-52 h-3 bg-[#eab308] angle-bar-25"></div>
+
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+          <div data-canva-id="anggota-header" class="editable-item p-5 sm:p-6 rounded-tr-2xl rounded-bl-2xl bg-[#dbeafe] border-2 border-[#eab308] flex-1 shadow-sm">
+            <h2 id="txtAnggotaTitle" data-canva-id="txtAnggotaTitle" class="editable-item text-2xl sm:text-3xl font-bold text-[#1565a8] mb-1"></h2>
+            <p id="txtAnggotaSub" data-canva-id="txtAnggotaSub" class="editable-item text-[#0e4575] text-xs sm:text-base"></p>
+          </div>
+          <button type="button" onclick="openAdminPanel('anggota')" class="admin-only hidden self-start md:self-auto text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-lg bg-[#1565a8] text-white border-2 border-[#eab308] hover:bg-[#0e4575] transition shrink-0">
+            + Tambah / Kelola Anggota
+          </button>
+        </div>
+
+        <div class="relative max-w-md mb-8">
+          <svg class="w-5 h-5 text-[#1565a8] absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/>
+          </svg>
+          <input id="searchMemberInput" type="text" oninput="renderMembers()"
+            class="w-full pl-11 pr-4 py-2.5 rounded-tr-xl rounded-bl-xl bg-[#f0f8ff] text-[#0e4575] placeholder-[#1565a8]/70 border-2 border-[#1565a8] text-sm focus:outline-none focus:border-[#eab308] transition" />
+        </div>
+
+        <div id="membersContainer" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         BAGIAN 4: UANG KAS OSIS
+         ========================================================= -->
+    <section id="kas" data-canva-id="section-kas" class="editable-item relative py-16 bg-[#e6f2ff] border-b-2 border-[#eab308] overflow-hidden">
+      <div class="hidden md:block absolute left-8 top-8 w-64 h-3 bg-[#eab308] angle-bar-25"></div>
+
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+          <div data-canva-id="kas-header" class="editable-item p-5 sm:p-6 rounded-tr-2xl rounded-bl-2xl bg-[#f0f8ff] border-2 border-[#1565a8] flex-1 shadow-sm">
+            <h2 id="txtKasTitle" data-canva-id="txtKasTitle" class="editable-item text-2xl sm:text-3xl font-bold text-[#1565a8] mb-1"></h2>
+            <p class="text-[#0e4575] text-xs sm:text-base">
+              <span id="txtKasSub" data-canva-id="txtKasSub" class="editable-item"></span>
+              <span id="kasSourceBadge" class="ml-1 inline-block px-2 py-0.5 rounded bg-[#1565a8] text-white border border-[#eab308] text-xs font-medium">Data Contoh</span>
+            </p>
+          </div>
+          <button type="button" onclick="openAdminPanel('kas')" class="admin-only hidden self-start md:self-auto text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-lg bg-[#1565a8] text-white border-2 border-[#eab308] hover:bg-[#0e4575] transition shrink-0">
+            Atur Link Google Sheets
+          </button>
+        </div>
+
+        <div class="grid sm:grid-cols-3 gap-5 mb-10">
+          <div data-canva-id="kas-card-masuk" class="editable-item p-6 rounded-tr-2xl rounded-bl-2xl bg-[#f0f8ff] border-2 border-[#eab308] shadow-sm">
+            <p id="txtKasMasukLabel" class="text-xs font-bold uppercase tracking-wider text-[#1565a8] mb-2"></p>
+            <p id="totalPemasukan" class="text-2xl sm:text-3xl font-bold text-emerald-700">Rp 0</p>
+          </div>
+          <div data-canva-id="kas-card-keluar" class="editable-item p-6 rounded-tr-2xl rounded-bl-2xl bg-[#f0f8ff] border-2 border-[#eab308] shadow-sm">
+            <p id="txtKasKeluarLabel" class="text-xs font-bold uppercase tracking-wider text-[#1565a8] mb-2"></p>
+            <p id="totalPengeluaran" class="text-2xl sm:text-3xl font-bold text-rose-700">Rp 0</p>
+          </div>
+          <div data-canva-id="kas-card-saldo" class="editable-item p-6 rounded-tr-2xl rounded-bl-2xl bg-[#1565a8] border-2 border-[#eab308] text-white shadow-sm">
+            <p id="txtKasSaldoLabel" class="text-xs font-bold uppercase tracking-wider text-[#eab308] mb-2"></p>
+            <p id="sisaSaldo" class="text-2xl sm:text-3xl font-bold text-white">Rp 0</p>
+          </div>
+        </div>
+
+        <div data-canva-id="kas-chart-box" class="editable-item p-5 sm:p-6 rounded-tr-2xl rounded-bl-2xl bg-[#f0f8ff] border-2 border-[#eab308] mb-10 shadow-sm">
+          <h3 id="txtKasChartTitle" class="text-base font-bold text-[#1565a8] mb-4"></h3>
+          <div class="relative h-72 w-full">
+            <canvas id="kasLineChart"></canvas>
+          </div>
+        </div>
+
+        <div data-canva-id="kas-table-box" class="editable-item rounded-tr-2xl rounded-bl-2xl border-2 border-[#eab308] overflow-hidden bg-[#f0f8ff] shadow-sm">
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-[#1565a8] text-white font-semibold border-b-2 border-[#eab308]">
+                <tr>
+                  <th class="px-5 py-3.5 whitespace-nowrap">Tanggal</th>
+                  <th class="px-5 py-3.5">Keterangan</th>
+                  <th class="px-5 py-3.5 text-right whitespace-nowrap">Pemasukan</th>
+                  <th class="px-5 py-3.5 text-right whitespace-nowrap">Pengeluaran</th>
+                  <th class="px-5 py-3.5 text-right whitespace-nowrap">Sisa Saldo</th>
+                </tr>
+              </thead>
+              <tbody id="kasTableBody" class="divide-y divide-[#bfdbfe] text-[#0e4575]"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         BAGIAN 5: BERITA & PENGUMUMAN
+         ========================================================= -->
+    <section id="berita" data-canva-id="section-berita" class="editable-item relative py-16 bg-[#f0f8ff] border-b-2 border-[#1565a8] overflow-hidden">
+      <div class="hidden md:block absolute right-10 top-10 w-60 h-3 bg-[#1565a8] angle-bar-25"></div>
+
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+          <div data-canva-id="berita-header" class="editable-item p-5 sm:p-6 rounded-tr-2xl rounded-bl-2xl bg-[#dbeafe] border-2 border-[#eab308] flex-1 shadow-sm">
+            <h2 id="txtBeritaTitle" data-canva-id="txtBeritaTitle" class="editable-item text-2xl sm:text-3xl font-bold text-[#1565a8] mb-1"></h2>
+            <p id="txtBeritaSub" data-canva-id="txtBeritaSub" class="editable-item text-[#0e4575] text-xs sm:text-base"></p>
+          </div>
+          <button type="button" onclick="openAdminPanel('berita')" class="admin-only hidden self-start md:self-auto text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-lg bg-[#1565a8] text-white border-2 border-[#eab308] hover:bg-[#0e4575] transition shrink-0">
+            + Tambah Berita
+          </button>
+        </div>
+
+        <div id="beritaContainer" class="flex gap-5 overflow-x-auto pb-3 no-scrollbar snap-x snap-mandatory"></div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         BAGIAN 6: KRITIK & SARAN
+         ========================================================= -->
+    <section id="saran" data-canva-id="section-saran" class="editable-item relative py-16 bg-[#e6f2ff] overflow-hidden">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+          <div data-canva-id="saran-header" class="editable-item p-5 sm:p-6 rounded-tr-2xl rounded-bl-2xl bg-[#f0f8ff] border-2 border-[#eab308] flex-1 shadow-sm">
+            <h2 id="txtSaranTitle" data-canva-id="txtSaranTitle" class="editable-item text-2xl sm:text-3xl font-bold text-[#1565a8] mb-1"></h2>
+            <p id="txtSaranSub" data-canva-id="txtSaranSub" class="editable-item text-[#0e4575] text-xs sm:text-base"></p>
+          </div>
+          <button type="button" onclick="openAdminPanel('saran')" class="admin-only hidden self-start sm:self-auto text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-lg bg-[#1565a8] text-white border-2 border-[#eab308] hover:bg-[#0e4575] transition shrink-0">
+            Ubah Link Form
+          </button>
+        </div>
+
+        <div id="saranContainer" class="rounded-tr-2xl rounded-bl-2xl border-2 border-[#1565a8] bg-[#f0f8ff] text-[#0e4575] overflow-hidden shadow-sm"></div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer data-canva-id="footer-box" class="editable-item bg-[#e6f2ff] border-t-2 border-[#1565a8] py-8 text-center text-sm text-[#0e4575]">
+      <div class="max-w-4xl mx-auto px-4">
+        <div data-canva-id="footer-bubble" class="editable-item p-6 rounded-tr-3xl rounded-bl-3xl bg-[#f0f8ff] border-2 border-[#eab308] space-y-3 shadow-sm">
+          <p id="txtFooterTitle" class="font-bold text-[#1565a8] text-base"></p>
+          <p id="txtFooterSub" class="text-[#0e4575] text-xs"></p>
+          <div class="pt-2">
+            <a id="igOsisLink" href="https://www.instagram.com/osissmartschool/?hl=ar" target="_blank" rel="noopener noreferrer"
+              class="inline-flex items-center gap-2 px-4 py-2 rounded-tr-xl rounded-bl-xl bg-[#1565a8] border-2 border-[#eab308] text-white text-xs sm:text-sm font-semibold hover:bg-[#0e4575] transition">
+              <svg class="w-4 h-4 text-[#eab308]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <rect width="20" height="20" x="2" y="2" rx="5" ry="5"/>
+                <path d="M16 11.37A4 4 0 1112.63 8 4 4 0 0116 11.37z"/>
+                <line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/>
+              </svg>
+              <span id="txtIgLabel">Instagram OSIS SMP Smart School (@osissmartschool)</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Layer Elemen Tambahan (Bangun Datar, Kolom Kata, Foto) -->
+    <div id="customCanvasLayer" class="pointer-events-none absolute inset-0 z-20"></div>
+  </div>
+
+  <!-- =========================================================
+       CANVA DOCK: DI KANAN PADA PC, DI BAWAH (GESER / MINIMIZE) PADA HP
+       ========================================================= -->
+  <aside id="canvaDock"
+    class="hidden fixed z-50 bg-[#f0f8ff]/98 backdrop-blur border-2 border-[#1565a8] text-[#0e4575] shadow-2xl
+           bottom-0 left-0 right-0 rounded-t-2xl max-h-[48vh]
+           md:bottom-auto md:left-auto md:top-16 md:right-3 md:w-80 md:rounded-2xl md:max-h-[84vh]
+           flex flex-col overflow-hidden">
+
+    <!-- Header Panel + Undo / Redo / Zoom / Minimize -->
+    <div class="px-3 py-2 bg-[#1565a8] text-white border-b-2 border-[#eab308] flex items-center justify-between gap-1 shrink-0">
+      <div class="flex items-center gap-1">
+        <span class="font-bold text-xs text-[#eab308]">CANVA</span>
+        <button type="button" onclick="undoCanva()" title="Undo (Ctrl+Z)" class="px-2 py-0.5 rounded bg-[#0e4575] hover:bg-[#1e3a8a] text-xs font-bold">&#8630;</button>
+        <button type="button" onclick="redoCanva()" title="Redo (Ctrl+Y)" class="px-2 py-0.5 rounded bg-[#0e4575] hover:bg-[#1e3a8a] text-xs font-bold">&#8631;</button>
+      </div>
+
+      <div class="flex items-center gap-1">
+        <button type="button" onclick="changeZoom(-0.1)" title="Zoom Out" class="px-1.5 py-0.5 rounded bg-[#0e4575] hover:bg-[#1e3a8a] text-xs font-bold">-</button>
+        <span id="zoomPercentLabel" class="text-[11px] font-semibold w-10 text-center">100%</span>
+        <button type="button" onclick="changeZoom(0.1)" title="Zoom In" class="px-1.5 py-0.5 rounded bg-[#0e4575] hover:bg-[#1e3a8a] text-xs font-bold">+</button>
+        <button type="button" onclick="toggleDockMinimize()" title="Geser / Kecilkan Panel" class="px-2 py-0.5 rounded bg-[#eab308] text-[#0e4575] text-[11px] font-bold">_</button>
+        <button type="button" onclick="toggleCanvaEditMode(false)" title="Keluar Mode Edit" class="px-2 py-0.5 rounded bg-rose-600 text-white text-[11px] font-bold">X</button>
+      </div>
+    </div>
+
+    <!-- Isi Panel (Bisa Di-scroll / Digeser di HP & PC) -->
+    <div id="canvaDockBody" class="p-3 overflow-y-auto space-y-3 text-xs no-scrollbar">
+
+      <!-- 1. INSERT: FOTO, ELEMEN BANGUN DATAR, KOLOM KATA -->
+      <div class="p-2.5 rounded-xl bg-[#dbeafe] border border-[#1565a8] space-y-2">
+        <p class="font-bold text-[#1565a8] text-[11px] uppercase tracking-wider">Insert Elemen &amp; Kata</p>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button type="button" onclick="insertTextBox()" class="px-2 py-1.5 rounded-lg bg-[#f0f8ff] border border-[#1565a8] font-semibold text-[#0e4575] hover:bg-white">+ Kolom Kata</button>
+          <button type="button" onclick="insertShape('rect')" class="px-2 py-1.5 rounded-lg bg-[#f0f8ff] border border-[#1565a8] font-semibold text-[#0e4575] hover:bg-white">+ Persegi</button>
+          <button type="button" onclick="insertShape('circle')" class="px-2 py-1.5 rounded-lg bg-[#f0f8ff] border border-[#1565a8] font-semibold text-[#0e4575] hover:bg-white">+ Lingkaran</button>
+          <button type="button" onclick="insertShape('triangle')" class="px-2 py-1.5 rounded-lg bg-[#f0f8ff] border border-[#1565a8] font-semibold text-[#0e4575] hover:bg-white">+ Segitiga</button>
+          <button type="button" onclick="insertShape('line25')" class="px-2 py-1.5 rounded-lg bg-[#f0f8ff] border border-[#1565a8] font-semibold text-[#0e4575] hover:bg-white">+ Garis 25°</button>
+          <label class="px-2 py-1.5 rounded-lg bg-[#eab308] text-[#0e4575] font-bold text-center cursor-pointer hover:bg-amber-400 border border-[#1565a8]">
+            + Upload Foto
+            <input type="file" accept="image/*" onchange="insertUploadedPhoto(event)" class="hidden" />
+          </label>
+        </div>
+        <div class="flex gap-1">
+          <input id="insertPhotoUrlInput" type="url" placeholder="Atau tempel URL foto..." class="flex-1 px-2 py-1 rounded bg-[#f0f8ff] border border-[#1565a8] text-xs text-[#0e4575]" />
+          <button type="button" onclick="insertPhotoFromUrl()" class="px-2.5 py-1 rounded bg-[#1565a8] text-white font-semibold">Tambah</button>
+        </div>
+      </div>
+
+      <!-- 2. FORMAT TEKS & ELEMEN TERPILIH -->
+      <div class="p-2.5 rounded-xl bg-[#dbeafe] border border-[#1565a8] space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <p class="font-bold text-[#1565a8] text-[11px] uppercase tracking-wider">Format Terpilih</p>
+          <span id="selectedCanvaName" class="text-[10px] font-bold text-[#0e4575] bg-[#f0f8ff] px-2 py-0.5 rounded border border-[#1565a8]/40 truncate max-w-[130px]">Belum ada</span>
+        </div>
+
+        <!-- Edit langsung teks elemen terpilih -->
+        <div>
+          <label class="block text-[10px] font-bold text-[#0e4575] mb-1">Isi Teks Terpilih</label>
+          <textarea id="canvaTextEditor" rows="2" oninput="applySelectedTextContent(this.value)" placeholder="Klik elemen teks untuk mengedit isinya..."
+            class="w-full px-2 py-1 rounded bg-[#f0f8ff] border border-[#1565a8] text-xs text-[#0e4575] focus:outline-none focus:border-[#eab308]"></textarea>
+        </div>
+
+        <!-- Jenis Font & Ukuran Font -->
+        <div class="grid grid-cols-2 gap-1.5">
+          <select id="canvaFontFamily" onchange="applyCanvaStyle('fontFamily', this.value)" class="px-2 py-1 rounded bg-[#f0f8ff] border border-[#1565a8] font-medium text-[#0e4575]">
+            <option value="inherit">Jenis Font</option>
+            <option value="'Arial', sans-serif">Arial</option>
+            <option value="'Georgia', serif">Georgia</option>
+            <option value="'Trebuchet MS', sans-serif">Trebuchet</option>
+            <option value="'Verdana', sans-serif">Verdana</option>
+            <option value="'Courier New', monospace">Courier</option>
+          </select>
+
+          <div class="flex items-center gap-1 bg-[#f0f8ff] border border-[#1565a8] rounded px-1">
+            <button type="button" onclick="stepFontSize(-2)" class="px-1.5 font-bold text-[#1565a8]">-</button>
+            <input id="canvaFontSizeNum" type="number" min="8" max="96" placeholder="Px" onchange="applyCanvaStyle('fontSize', this.value ? this.value + 'px' : '')" class="w-full text-center text-xs text-[#0e4575] bg-transparent focus:outline-none" />
+            <button type="button" onclick="stepFontSize(2)" class="px-1.5 font-bold text-[#1565a8]">+</button>
+          </div>
+        </div>
+
+        <!-- Bold, Italic, Justify / Rata -->
+        <div class="flex flex-wrap gap-1">
+          <button type="button" onclick="toggleCanvaBold()" class="px-2.5 py-1 rounded bg-[#f0f8ff] border border-[#1565a8] font-bold text-[#0e4575] hover:bg-[#1565a8] hover:text-white">B</button>
+          <button type="button" onclick="toggleCanvaItalic()" class="px-2.5 py-1 rounded bg-[#f0f8ff] border border-[#1565a8] italic text-[#0e4575] hover:bg-[#1565a8] hover:text-white">I</button>
+          <button type="button" onclick="applyCanvaStyle('textAlign', 'left')" class="px-2 py-1 rounded bg-[#f0f8ff] border border-[#1565a8] font-semibold text-[#0e4575] hover:bg-[#1565a8] hover:text-white">Kiri</button>
+          <button type="button" onclick="applyCanvaStyle('textAlign', 'center')" class="px-2 py-1 rounded bg-[#f0f8ff] border border-[#1565a8] font-semibold text-[#0e4575] hover:bg-[#1565a8] hover:text-white">Tengah</button>
+          <button type="button" onclick="applyCanvaStyle('textAlign', 'right')" class="px-2 py-1 rounded bg-[#f0f8ff] border border-[#1565a8] font-semibold text-[#0e4575] hover:bg-[#1565a8] hover:text-white">Kanan</button>
+          <button type="button" onclick="applyCanvaStyle('textAlign', 'justify')" class="px-2 py-1 rounded bg-[#f0f8ff] border border-[#1565a8] font-semibold text-[#0e4575] hover:bg-[#1565a8] hover:text-white">Justify</button>
+        </div>
+
+        <!-- Warna Font & Warna Elemen/BG -->
+        <div class="grid grid-cols-2 gap-1.5">
+          <label class="flex items-center justify-between bg-[#f0f8ff] px-2 py-1 rounded border border-[#1565a8]">
+            <span class="font-semibold text-[#0e4575]">Warna Font</span>
+            <input id="canvaColor" type="color" value="#0e4575" onchange="applyCanvaStyle('color', this.value)" class="w-5 h-5 cursor-pointer border-0 bg-transparent" />
+          </label>
+          <label class="flex items-center justify-between bg-[#f0f8ff] px-2 py-1 rounded border border-[#1565a8]">
+            <span class="font-semibold text-[#0e4575]">Warna Elemen</span>
+            <input id="canvaBgColor" type="color" value="#f0f8ff" onchange="applyCanvaStyle('backgroundColor', this.value)" class="w-5 h-5 cursor-pointer border-0 bg-transparent" />
+          </label>
+        </div>
+
+        <!-- Upper Space (Letter Spacing / Line Height) -->
+        <div class="grid grid-cols-2 gap-1.5">
+          <label class="bg-[#f0f8ff] px-2 py-1 rounded border border-[#1565a8]">
+            <span class="block text-[10px] font-semibold text-[#1565a8]">Jarak Huruf</span>
+            <input id="canvaLetterSpacing" type="range" min="-1" max="8" step="0.5" value="0" oninput="applyCanvaStyle('letterSpacing', this.value + 'px')" class="w-full accent-[#1565a8]" />
+          </label>
+          <label class="bg-[#f0f8ff] px-2 py-1 rounded border border-[#1565a8]">
+            <span class="block text-[10px] font-semibold text-[#1565a8]">Upper Space / Line</span>
+            <input id="canvaLineHeight" type="range" min="1" max="2.4" step="0.1" value="1.4" oninput="applyCanvaStyle('lineHeight', this.value)" class="w-full accent-[#1565a8]" />
+          </label>
+        </div>
+
+        <!-- Besar / Scale, Corner, Transparan -->
+        <div class="grid grid-cols-2 gap-1.5">
+          <label class="bg-[#f0f8ff] px-2 py-1 rounded border border-[#1565a8]">
+            <span class="block text-[10px] font-semibold text-[#1565a8]">Besar Elemen</span>
+            <input id="canvaScale" type="range" min="0.5" max="1.8" step="0.05" value="1" oninput="applyCanvaTransform({ scale: parseFloat(this.value) })" class="w-full accent-[#1565a8]" />
+          </label>
+          <label class="bg-[#f0f8ff] px-2 py-1 rounded border border-[#1565a8]">
+            <span class="block text-[10px] font-semibold text-[#1565a8]">Transparan</span>
+            <input id="canvaOpacity" type="range" min="0.15" max="1" step="0.05" value="1" oninput="applyCanvaStyle('opacity', this.value)" class="w-full accent-[#1565a8]" />
+          </label>
+        </div>
+
+        <!-- Corner & Efek -->
+        <div class="grid grid-cols-2 gap-1.5">
+          <label class="bg-[#f0f8ff] px-2 py-1 rounded border border-[#1565a8]">
+            <span class="block text-[10px] font-semibold text-[#1565a8]">Corner</span>
+            <select id="canvaRadius" onchange="applyCanvaStyle('borderRadius', this.value)" class="w-full bg-transparent font-medium text-[#0e4575]">
+              <option value="">Bawaan</option>
+              <option value="0px">0px (Lancip)</option>
+              <option value="10px">10px</option>
+              <option value="20px">20px</option>
+              <option value="32px">32px</option>
+              <option value="9999px">Bulat</option>
+            </select>
+          </label>
+          <label class="bg-[#f0f8ff] px-2 py-1 rounded border border-[#1565a8]">
+            <span class="block text-[10px] font-semibold text-[#1565a8]">Efek</span>
+            <select id="canvaEffect" onchange="applyCanvaEffect(this.value)" class="w-full bg-transparent font-medium text-[#0e4575]">
+              <option value="none">Normal</option>
+              <option value="shadow">Bayangan Soft</option>
+              <option value="gold-glow">Bingkai Emas</option>
+              <option value="skew25">Miring 25°</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="flex gap-1.5 pt-1">
+          <button type="button" onclick="resetSelectedCanvaPos()" class="flex-1 py-1.5 rounded-lg bg-[#1565a8] text-white font-semibold hover:bg-[#0e4575]">Reset</button>
+          <button type="button" onclick="deleteSelectedCustomNode()" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white font-semibold hover:bg-rose-700">Hapus Node</button>
+        </div>
+      </div>
+
+    </div>
+  </aside>
+
+  <!-- Floating Admin Button -->
+  <button id="floatingAdminBtn" type="button" onclick="openAdminPanel('home')"
+    class="admin-only hidden fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 px-4 py-3 rounded-tr-2xl rounded-bl-2xl bg-[#1565a8] text-white text-sm font-semibold border-2 border-[#eab308] shadow-lg hover:bg-[#0e4575] transition">
+    <svg class="w-4 h-4 text-[#eab308]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M10.343 3.94c.09-.542.56-.94 1.11-.94h1.093c.55 0 1.02.398 1.11.94l.149.894c.07.424.384.764.78.93.398.164.855.142 1.205-.108l.737-.527a1.125 1.125 0 011.45.12l.773.774c.39.389.44 1.002.12 1.45l-.527.737c-.25.35-.272.806-.107 1.204.165.397.505.71.93.78l.893.15c.543.09.94.56.94 1.109v1.094c0 .55-.397 1.02-.94 1.11l-.893.149c-.425.07-.765.383-.93.78-.165.398-.143.854.107 1.204l.527.738c.32.447.269 1.06-.12 1.45l-.774.773a1.125 1.125 0 01-1.449.12l-.738-.527c-.35-.25-.806-.272-1.203-.107-.397.165-.71.505-.781.929l-.149.894c-.09.542-.56.94-1.11.94h-1.094c-.55 0-1.019-.398-1.11-.94l-.148-.894c-.071-.424-.384-.764-.781-.93-.398-.164-.854-.142-1.204.108l-.738.527c-.447.32-1.06.269-1.45-.12l-.773-.774a1.125 1.125 0 01-.12-1.45l.527-.737c.25-.35.273-.806.108-1.204-.165-.397-.505-.71-.93-.78l-.894-.15c-.542-.09-.94-.56-.94-1.109v-1.094c0-.55.398-1.02.94-1.11l.894-.149c.424-.07.765-.383.93-.78.165-.398.143-.854-.107-1.204l-.527-.738a1.125 1.125 0 01.12-1.45l.773-.773a1.125 1.125 0 011.45-.12l.737.527c.35.25.807.272 1.204.107.397-.165.71-.505.78-.929l.15-.894z"/>
+      <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+    </svg>
+    Kelola Website
+  </button>
+
+  <!-- Modal Login & Dashboard -->
+  <div id="authModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-sm p-4">
+    <div class="bg-[#f0f8ff] text-[#0e4575] rounded-2xl border-2 border-[#1565a8] shadow-xl w-full max-w-md overflow-hidden animate-modal">
+      <div class="px-6 py-4 bg-[#1565a8] border-b-2 border-[#eab308] text-white flex items-center justify-between">
+        <h3 id="authModalTitle" class="font-bold text-lg">Login</h3>
+        <button type="button" onclick="closeModal('authModal')" class="text-white/80 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <div id="authModalBody" class="p-6"></div>
+    </div>
+  </div>
+
+  <!-- Modal Kelola Website -->
+  <div id="adminPanelModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-sm p-4">
+    <div class="bg-[#f0f8ff] text-[#0e4575] rounded-2xl border-2 border-[#1565a8] shadow-xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden animate-modal">
+      <div class="px-6 py-4 bg-[#1565a8] border-b-2 border-[#eab308] text-white flex items-center justify-between shrink-0 gap-3">
+        <div>
+          <h3 class="font-bold text-lg">Panel Kelola Website</h3>
+          <p class="text-xs text-[#e6f2ff]">Gunakan Mode Edit ala Canva untuk mengedit semua elemen &amp; menambah konten.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="closeModal('adminPanelModal'); toggleCanvaEditMode(true)"
+            class="px-3 py-1.5 rounded-lg bg-[#eab308] text-[#0e4575] text-xs font-bold hover:bg-amber-400 transition">
+            Mode Edit ala Canva
+          </button>
+          <button type="button" onclick="closeModal('adminPanelModal')" class="text-white/80 hover:text-white text-2xl leading-none">&times;</button>
+        </div>
+      </div>
+
+      <div id="adminTabs" class="flex gap-1 overflow-x-auto px-4 pt-3 pb-2 bg-[#dbeafe] border-b border-[#1565a8]/40 text-xs sm:text-sm font-semibold shrink-0 no-scrollbar">
+        <button type="button" data-tab="home" onclick="switchAdminTab('home')" class="admin-tab px-3 py-2 rounded-lg whitespace-nowrap">Foto &amp; IG</button>
+        <button type="button" data-tab="proker" onclick="switchAdminTab('proker')" class="admin-tab px-3 py-2 rounded-lg whitespace-nowrap">Visi Misi &amp; Proker</button>
+        <button type="button" data-tab="anggota" onclick="switchAdminTab('anggota')" class="admin-tab px-3 py-2 rounded-lg whitespace-nowrap">Anggota OSIS</button>
+        <button type="button" data-tab="kas" onclick="switchAdminTab('kas')" class="admin-tab px-3 py-2 rounded-lg whitespace-nowrap">Uang Kas (CSV)</button>
+        <button type="button" data-tab="berita" onclick="switchAdminTab('berita')" class="admin-tab px-3 py-2 rounded-lg whitespace-nowrap">Berita</button>
+        <button type="button" data-tab="saran" onclick="switchAdminTab('saran')" class="admin-tab px-3 py-2 rounded-lg whitespace-nowrap">Kritik &amp; Saran</button>
+        <button type="button" data-tab="owner" id="ownerOnlyTabBtn" onclick="switchAdminTab('owner')" class="admin-tab hidden px-3 py-2 rounded-lg whitespace-nowrap bg-[#eab308] text-[#0e4575]">Kelola Admin &amp; PIN</button>
+      </div>
+
+      <div id="adminTabContent" class="p-6 overflow-y-auto flex-1 text-sm bg-[#f0f8ff]"></div>
+    </div>
+  </div>
+
+  <!-- Notifikasi Toast (tanpa alert) -->
+  <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] px-5 py-2.5 rounded-full bg-[#1565a8] border-2 border-[#eab308] text-white text-sm font-medium shadow-lg"></div>
+  <!-- FIREBASE REALTIME DATABASE SDK -->
+  <script>
+    (function() {
+      const host = 'www.' + 'gstatic.com';
+      const path = '/firebasejs/' + '10.12.2/';
+      const baseUrl = 'https://' + host + path;
+      
+      const s1 = document.createElement('script');
+      s1.src = baseUrl + 'firebase-app-compat.js';
+      s1.onload = function() {
+        const s2 = document.createElement('script');
+        s2.src = baseUrl + 'firebase-database-compat.js';
+        s2.onload = function() {
+          const firebaseConfig = {
+            apiKey: "AIzaSyAVG1uxdlCGyaUiY9cIEPQf16Y7ovmpbPw",
+            authDomain: "website-osis-smp-smart-school." + "firebaseapp.com",
+            databaseURL: "https://" + "website-osis-smp-smart-school-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "website-osis-smp-smart-school",
+            storageBucket: "website-osis-smp-smart-school." + "firebasestorage.app",
+            messagingSenderId: "407314116495",
+            appId: "1:407314116495:web:5383f6417a8ce6ee82a5fa"
+          };
+          firebase.initializeApp(firebaseConfig);
+          window.dbRef = firebase.database().ref('osis_smart_school_v9');
+          
+          window.dbRef.on('value', (snapshot) => {
+            const cloudData = snapshot.val();
+            if (cloudData) {
+              const base = cloneDefaultData();
+              appData = {
+                ...base,
+                ...cloudData,
+                igUrl: cloudData.igUrl || IG_OSIS_URL,
+                canvaElements: cloudData.canvaElements || {},
+                customNodes: Array.isArray(cloudData.customNodes) ? cloudData.customNodes : [],
+                proker: Array.isArray(cloudData.proker) ? cloudData.proker : base.proker,
+                members: Array.isArray(cloudData.members) ? cloudData.members : base.members,
+                berita: Array.isArray(cloudData.berita) ? cloudData.berita : base.berita,
+                texts: { ...base.texts, ...(cloudData.texts || {}) },
+                ownerAccount: { ...base.ownerAccount, ...(cloudData.ownerAccount || {}) }
+              };
+              try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)); } catch {}
+              renderAll();
+            }
+          });
+        };
+        document.head.appendChild(s2);
+      };
+      document.head.appendChild(s1);
+    })();
+  </script>
+  </script>
+</body>
+</html>
+
+  <script>
+    const STORAGE_KEY = 'osis_smart_school_data_v9';
+    const SESSION_KEY = 'osis_smart_school_session_v9';
+    const IG_OSIS_URL = 'https://www.instagram.com/osissmartschool/?hl=ar';
+
+    const DEFAULT_DATA = {
+      texts: {
+        heroBadge: 'Organisasi Siswa Intra Sekolah',
+        heroTitle: 'Selamat Datang di Website Resmi OSIS SMP Smart School',
+        heroSubtitle: 'Wadah aspirasi, transparansi keuangan, program kerja, dan informasi terbaru bagi seluruh siswa SMP Smart School.',
+        heroBtn1: 'Lihat Visi & Proker',
+        heroBtn2: 'Transparansi Uang Kas',
+        visiSectionTitle: 'Visi, Misi & Program Kerja',
+        visiSectionSub: 'Arah gerak dan rencana kegiatan OSIS SMP Smart School periode berjalan.',
+        visiLabel: 'Visi',
+        misiLabel: 'Misi',
+        prokerTitle: 'Program Kerja OSIS',
+        prokerSub: 'Geser ke samping untuk melihat seluruh program kerja.',
+        anggotaTitle: 'Anggota OSIS',
+        anggotaSub: 'Cari nama pengurus atau anggota OSIS berdasarkan nama.',
+        searchPlaceholder: 'Ketik nama anggota OSIS...',
+        kasTitle: 'Transparansi Uang Kas OSIS',
+        kasSub: 'Laporan pemasukan dan pengeluaran dana kas OSIS.',
+        kasMasukLabel: 'Total Pemasukan',
+        kasKeluarLabel: 'Total Pengeluaran',
+        kasSaldoLabel: 'Sisa Dana Kas',
+        kasChartTitle: 'Grafik Tren Pemasukan & Pengeluaran',
+        beritaTitle: 'Berita & Pengumuman',
+        beritaSub: 'Informasi kegiatan, artikel sekolah, dan polling resmi OSIS.',
+        saranTitle: 'Kritik & Saran',
+        saranSub: 'Sampaikan aspirasi, ide, atau masukan membangun untuk OSIS SMP Smart School.',
+        footerTitle: 'OSIS SMP Smart School',
+        footerSub: '\u00A9 2026 Website Resmi OSIS SMP Smart School. Dibangun dengan transparansi dan inovasi.',
+        igLabel: 'Instagram OSIS SMP Smart School (@osissmartschool)'
+      },
+      canvaElements: {},
+      customNodes: [],
+      igUrl: IG_OSIS_URL,
+      homeBgUrl: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=1600&q=80',
+      visi: 'Menjadikan OSIS SMP Smart School sebagai organisasi yang inovatif, transparan, berintegritas, dan mampu mewadahi bakat seluruh siswa.',
+      misi: '1. Menyelenggarakan kegiatan sekolah yang kreatif, edukatif, dan bermanfaat.\n2. Menjaga transparansi pengelolaan uang kas secara terbuka.\n3. Menjadi jembatan komunikasi yang baik antara siswa dan pihak sekolah.',
+      proker: [
+        { id: 'p1', judul: 'Class Meeting Semester Ganjil', divisi: 'Olahraga & Seni', jadwal: 'Desember 2026 - Akan Datang' },
+        { id: 'p2', judul: 'Smart School Literacy Week', divisi: 'Akademik', jadwal: 'Januari 2027 - Perencanaan' },
+        { id: 'p3', judul: 'Bakti Sosial & Peduli Lingkungan', divisi: 'Kemanusiaan', jadwal: 'Februari 2027 - Perencanaan' }
+      ],
+      members: [],
+      ownerAccount: {
+        id: 'owner-default',
+        nama: 'Owner',
+        pin: '9999',
+        kelas: '-',
+        divisi: 'Pembuat Website / Pembina',
+        role: 'owner',
+        foto: '',
+        tugas: 'Mengatur seluruh sistem dan menunjuk Admin.'
+      },
+      kasCsvUrl: '',
+      berita: [
+        {
+          id: 'b1',
+          tanggal: '15 Des 2026',
+          judul: 'Polling Pemilihan Tema Class Meeting',
+          deskripsi: 'Ayo pilih tema terbaik untuk kegiatan Class Meeting semester ini melalui formulir resmi.',
+          jenis: 'Polling / Google Form',
+          url: 'https://docs.google.com/forms'
+        },
+        {
+          id: 'b2',
+          tanggal: '10 Des 2026',
+          judul: 'Rangkuman Rapat Pleno OSIS',
+          deskripsi: 'Dokumen ringkasan hasil rapat pleno pengurus OSIS bulan ini yang dapat dibaca seluruh siswa.',
+          jenis: 'Artikel / Google Docs',
+          url: 'https://docs.google.com/document'
+        }
+      ],
+      saranFormUrl: ''
+    };
+
+    const DUMMY_KAS = [
+      { tanggal: '01/12/2026', keterangan: 'Saldo Awal Kas OSIS', pemasukan: 500000, pengeluaran: 0 },
+      { tanggal: '05/12/2026', keterangan: 'Iuran Kas Pengurus Minggu 1', pemasukan: 150000, pengeluaran: 0 },
+      { tanggal: '08/12/2026', keterangan: 'Pembelian ATK & Spidol', pemasukan: 0, pengeluaran: 75000 },
+      { tanggal: '12/12/2026', keterangan: 'Dana Sponsorship Bazaar', pemasukan: 300000, pengeluaran: 0 },
+      { tanggal: '15/12/2026', keterangan: 'Cetak Poster Kegiatan', pemasukan: 0, pengeluaran: 120000 }
+    ];
+
+    function cloneDefaultData() {
+      return JSON.parse(JSON.stringify(DEFAULT_DATA));
+    }
+
+    let appData = loadData();
+    let currentUser = loadSession();
+    let kasChartInstance = null;
+    let draftMemberFoto = '';
+    let canvaEditActive = false;
+    let selectedCanvaEl = null;
+    let dragState = null;
+    let currentZoom = 1;
+    let undoStack = [];
+    let redoStack = [];
+    let activeAdminTab = 'home';
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const base = cloneDefaultData();
+        if (!raw) return base;
+        const parsed = JSON.parse(raw);
+        return {
+          ...base,
+          ...parsed,
+          igUrl: parsed.igUrl || IG_OSIS_URL,
+          canvaElements: parsed.canvaElements || {},
+          customNodes: Array.isArray(parsed.customNodes) ? parsed.customNodes : [],
+          proker: Array.isArray(parsed.proker) ? parsed.proker : base.proker,
+          members: Array.isArray(parsed.members) ? parsed.members : base.members,
+          berita: Array.isArray(parsed.berita) ? parsed.berita : base.berita,
+          texts: { ...base.texts, ...(parsed.texts || {}) },
+          ownerAccount: { ...base.ownerAccount, ...(parsed.ownerAccount || {}) }
+        };
+      } catch {
+        return cloneDefaultData();
+      }
+    }
+
+    function snapshotState() {
+      return JSON.stringify({
+        texts: appData.texts,
+        visi: appData.visi,
+        misi: appData.misi,
+        canvaElements: appData.canvaElements,
+        customNodes: appData.customNodes
+      });
+    }
+
+    function pushUndoHistory() {
+      undoStack.push(snapshotState());
+      if (undoStack.length > 40) undoStack.shift();
+      redoStack = [];
+    }
+
+    function undoCanva() {
+      if (!undoStack.length) {
+        showToast('Tidak ada riwayat Undo.');
+        return;
+      }
+      redoStack.push(snapshotState());
+      const prev = JSON.parse(undoStack.pop());
+      Object.assign(appData, prev);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+      selectedCanvaEl = null;
+      renderAll();
+      syncInspectorWithSelection();
+      showToast('Undo berhasil.');
+    }
+
+    function redoCanva() {
+      if (!redoStack.length) {
+        showToast('Tidak ada riwayat Redo.');
+        return;
+      }
+      undoStack.push(snapshotState());
+      const next = JSON.parse(redoStack.pop());
+      Object.assign(appData, next);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+      selectedCanvaEl = null;
+      renderAll();
+      syncInspectorWithSelection();
+      showToast('Redo berhasil.');
+    }
+
+    document.addEventListener('keydown', e => {
+      if (!canvaEditActive) return;
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) redoCanva();
+        else undoCanva();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+        e.preventDefault();
+        redoCanva();
+      } else if (e.key === 'Delete' || e.key === 'Backspace') {
+        if (selectedCanvaEl && selectedCanvaEl.dataset.customId) {
+          e.preventDefault();
+          deleteSelectedCustomNode();
+        }
+      }
+    });
+
+    function syncToCloud() {
+      if (typeof dbRef !== 'undefined') {
+        dbRef.set(appData).catch(err => console.error('Gagal sync ke Firebase:', err));
+      }
+    }
+
+    function saveData(recordUndo = true) {
+      if (recordUndo) pushUndoHistory();
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+      } catch {
+        showToast('Penyimpanan lokal penuh, menyimpan ke cloud...');
+      }
+      syncToCloud();
+    }
+
+
+    function loadSession() {
+      try {
+        const raw = localStorage.getItem(SESSION_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function saveSession(user) {
+      currentUser = user;
+      if (user) {
+        localStorage.setItem(SESSION_KEY, JSON.stringify(user));
+      } else {
+        localStorage.removeItem(SESSION_KEY);
+        toggleCanvaEditMode(false);
+      }
+      updateAuthUI();
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
+    }
+
+    function formatRupiah(num) {
+      return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function isSafeImageUrl(url) {
+      const clean = String(url ?? '').trim();
+      return clean.startsWith('https://') || clean.startsWith('http://') || clean.startsWith('data:image/');
+    }
+
+    function isSafeLinkUrl(url) {
+      const clean = String(url ?? '').trim();
+      return clean.startsWith('https://') || clean.startsWith('http://');
+    }
+
+    function formatAngkatan(val) {
+      const clean = String(val ?? '').trim();
+      if (!clean || clean === '-') return '-';
+      if (/^angkatan\b/i.test(clean)) return clean;
+      return `Angkatan ${clean}`;
+    }
+
+    function renderAvatarHtml(nama, foto, sizeClass = 'w-12 h-12 text-base') {
+      if (isSafeImageUrl(foto)) {
+        return `<img src="${escapeHtml(foto)}" alt="Foto ${escapeHtml(nama)}" onerror="this.onerror=null;this.src='https://placehold.co/120x120/1565a8/eab308?text=OSIS';" class="${sizeClass} rounded-full object-cover border-2 border-[#eab308] shrink-0" />`;
+      }
+      return `<div class="${sizeClass} rounded-full bg-[#1565a8] border-2 border-[#eab308] text-white font-bold flex items-center justify-center shrink-0 uppercase">${escapeHtml((nama || '?').charAt(0))}</div>`;
+    }
+
+    function toggleMobileMenu() {
+      document.getElementById('mobileMenu').classList.toggle('hidden');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function isOwner() {
+      return Boolean(currentUser && currentUser.role === 'owner');
+    }
+
+    function isAdminOrOwner() {
+      return Boolean(currentUser && (currentUser.role === 'admin' || currentUser.role === 'owner'));
+    }
+
+    /* =========================================================
+       AUTH & ROLE UI
+       ========================================================= */
+    function updateAuthUI() {
+      const navBtnText = document.getElementById('authNavBtnText');
+      const adminOnlyEls = document.querySelectorAll('.admin-only');
+      const ownerTabBtn = document.getElementById('ownerOnlyTabBtn');
+
+      if (currentUser) {
+        navBtnText.textContent = `Akun (${currentUser.nama})`;
+        adminOnlyEls.forEach(el => {
+          if (isAdminOrOwner()) el.classList.remove('hidden');
+          else el.classList.add('hidden');
+        });
+        if (ownerTabBtn) {
+          if (isOwner()) ownerTabBtn.classList.remove('hidden');
+          else ownerTabBtn.classList.add('hidden');
+        }
+      } else {
+        navBtnText.textContent = 'Login';
+        adminOnlyEls.forEach(el => el.classList.add('hidden'));
+        if (ownerTabBtn) ownerTabBtn.classList.add('hidden');
+      }
+    }
+
+    function openAuthModal() {
+      const modal = document.getElementById('authModal');
+      const title = document.getElementById('authModalTitle');
+      const body = document.getElementById('authModalBody');
+
+      if (!currentUser) {
+        title.textContent = 'Login OSIS SMP Smart School';
+        body.innerHTML = `
+          <form onsubmit="handleLoginSubmit(event)" class="space-y-4">
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-[#1565a8] mb-1">Nama Lengkap</label>
+              <input id="loginNamaInput" type="text" required placeholder="Contoh: Raka Pratama atau Owner"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-white border-2 border-[#1565a8] text-[#0e4575] text-sm focus:outline-none focus:border-[#eab308]" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-[#1565a8] mb-1">PIN Akses</label>
+              <input id="loginPinInput" type="password" required placeholder="Masukkan PIN"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-white border-2 border-[#1565a8] text-[#0e4575] text-sm focus:outline-none focus:border-[#eab308]" />
+            </div>
+            <p class="text-xs text-[#1565a8] bg-[#dbeafe] p-3 rounded-xl border border-[#1565a8]/40">
+              Anggota OSIS terdaftar bisa login menggunakan <strong>Nama</strong> dan <strong>PIN</strong> yang diberikan Admin/Owner.
+            </p>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-[#1565a8] text-white font-bold text-sm border-2 border-[#eab308] hover:bg-[#0e4575] transition">
+              Masuk
+            </button>
+          </form>
+        `;
+      } else {
+        title.textContent = 'Profil Akun & Akses';
+        const roleBadge = isOwner() ? 'OWNER' : (currentUser.role === 'admin' ? 'ADMIN' : 'ANGGOTA OSIS');
+        body.innerHTML = `
+          <div class="space-y-4">
+            <div class="flex items-center gap-3.5 p-4 rounded-xl bg-[#dbeafe] border-2 border-[#1565a8]/40">
+              ${renderAvatarHtml(currentUser.nama, currentUser.foto, 'w-14 h-14 text-lg')}
+              <div class="min-w-0">
+                <span class="inline-block px-2.5 py-0.5 rounded bg-[#1565a8] text-[#eab308] text-[10px] font-bold uppercase mb-1">${roleBadge}</span>
+                <h4 class="font-bold text-base text-[#0e4575] truncate">${escapeHtml(currentUser.nama)}</h4>
+                <p class="text-xs text-[#1565a8] font-medium truncate">${escapeHtml(currentUser.divisi || 'Pengurus OSIS')} &bull; ${escapeHtml(formatAngkatan(currentUser.kelas))}</p>
+              </div>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-white border border-[#1565a8]/30 text-xs space-y-1">
+              <p class="font-bold text-[#1565a8]">Tugas / Keterangan:</p>
+              <p class="text-[#0e4575]">${escapeHtml(currentUser.tugas || 'Menjalankan tugas organisasi sesuai bidang masing-masing.')}</p>
+            </div>
+
+            ${isAdminOrOwner() ? `
+              <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" onclick="closeModal('authModal'); toggleCanvaEditMode(true)"
+                  class="py-2.5 px-3 rounded-xl bg-[#eab308] text-[#0e4575] font-bold text-xs border border-[#1565a8] hover:bg-amber-400 transition">
+                  Mode Edit ala Canva
+                </button>
+                <button type="button" onclick="closeModal('authModal'); openAdminPanel('home')"
+                  class="py-2.5 px-3 rounded-xl bg-[#1565a8] text-white font-bold text-xs border border-[#eab308] hover:bg-[#0e4575] transition">
+                  Panel Kelola
+                </button>
+              </div>
+            ` : ''}
+
+            <button type="button" onclick="handleLogout()" class="w-full py-2.5 rounded-xl bg-rose-600 text-white font-bold text-xs hover:bg-rose-700 transition">
+              Logout
+            </button>
+          </div>
+        `;
+      }
+
+      modal.classList.remove('hidden');
+    }
+
+    function handleLoginSubmit(e) {
+      e.preventDefault();
+      const namaInput = document.getElementById('loginNamaInput').value.trim().toLowerCase();
+      const pinInput = document.getElementById('loginPinInput').value.trim();
+
+      const owner = appData.ownerAccount;
+      if (owner && namaInput === String(owner.nama || '').trim().toLowerCase() && pinInput === String(owner.pin || '').trim()) {
+        saveSession({ ...owner, role: 'owner' });
+        closeModal('authModal');
+        showToast(`Selamat datang, ${owner.nama}!`);
+        return;
+      }
+
+      const foundMember = (appData.members || []).find(
+        m => String(m.nama || '').trim().toLowerCase() === namaInput && String(m.pin || '').trim() === pinInput
+      );
+
+      if (foundMember) {
+        saveSession({ ...foundMember, role: foundMember.role === 'admin' ? 'admin' : 'member' });
+        closeModal('authModal');
+        showToast(`Berhasil login sebagai ${foundMember.nama}.`);
+      } else {
+        showToast('Nama atau PIN tidak ditemukan.');
+      }
+    }
+
+    function handleLogout() {
+      saveSession(null);
+      closeModal('authModal');
+      showToast('Anda telah logout.');
+    }
+
+    /* =========================================================
+       RENDER HALAMAN UTAMA & ELEMEN CANVA
+       ========================================================= */
+    function renderAll() {
+      const t = appData.texts;
+      const setTxt = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val ?? '';
+      };
+
+      setTxt('txtHeroBadge', t.heroBadge);
+      setTxt('txtHeroTitle', t.heroTitle);
+      setTxt('txtHeroSubtitle', t.heroSubtitle);
+      setTxt('txtHeroBtn1', t.heroBtn1);
+      setTxt('txtHeroBtn2', t.heroBtn2);
+      setTxt('txtVisiSectionTitle', t.visiSectionTitle);
+      setTxt('txtVisiSectionSub', t.visiSectionSub);
+      setTxt('txtVisiLabel', t.visiLabel);
+      setTxt('visiText', appData.visi);
+      setTxt('txtMisiLabel', t.misiLabel);
+      setTxt('misiText', appData.misi);
+      setTxt('txtProkerTitle', t.prokerTitle);
+      setTxt('txtProkerSub', t.prokerSub);
+      setTxt('txtAnggotaTitle', t.anggotaTitle);
+      setTxt('txtAnggotaSub', t.anggotaSub);
+      setTxt('txtKasTitle', t.kasTitle);
+      setTxt('txtKasSub', t.kasSub);
+      setTxt('txtKasMasukLabel', t.kasMasukLabel);
+      setTxt('txtKasKeluarLabel', t.kasKeluarLabel);
+      setTxt('txtKasSaldoLabel', t.kasSaldoLabel);
+      setTxt('txtKasChartTitle', t.kasChartTitle);
+      setTxt('txtBeritaTitle', t.beritaTitle);
+      setTxt('txtBeritaSub', t.beritaSub);
+      setTxt('txtSaranTitle', t.saranTitle);
+      setTxt('txtSaranSub', t.saranSub);
+      setTxt('txtFooterTitle', t.footerTitle);
+      setTxt('txtFooterSub', t.footerSub);
+      setTxt('txtIgLabel', t.igLabel);
+
+      const searchInput = document.getElementById('searchMemberInput');
+      if (searchInput) searchInput.placeholder = t.searchPlaceholder || 'Ketik nama anggota OSIS...';
+
+      const igLink = document.getElementById('igOsisLink');
+      if (igLink) igLink.href = isSafeLinkUrl(appData.igUrl) ? appData.igUrl : IG_OSIS_URL;
+
+      const homeBg = document.getElementById('homeBgImg');
+      if (homeBg && isSafeImageUrl(appData.homeBgUrl)) {
+        homeBg.src = appData.homeBgUrl;
+      }
+
+      renderProker();
+      renderMembers();
+      renderKas();
+      renderBerita();
+      renderSaran();
+      applySavedCanvaStyles();
+      renderCustomNodes();
+      attachCanvaInteractions();
+      updateAuthUI();
+    }
+
+    function renderProker() {
+      const container = document.getElementById('prokerContainer');
+      const list = appData.proker || [];
+      if (!list.length) {
+        container.innerHTML = `<div class="w-full p-6 rounded-2xl bg-[#f0f8ff] border-2 border-[#1565a8] text-center text-sm font-medium text-[#0e4575]">Belum ada program kerja yang ditambahkan.</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map((p, idx) => `
+        <div data-canva-id="proker-card-${escapeHtml(p.id || idx)}"
+          class="editable-item snap-start shrink-0 w-72 sm:w-80 p-5 rounded-tr-3xl rounded-bl-3xl rounded-tl-md rounded-br-md bg-[#f0f8ff] border-2 border-[#1565a8] shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span class="px-2.5 py-0.5 rounded bg-[#1565a8] text-[#eab308] text-[11px] font-bold uppercase">${escapeHtml(p.divisi || 'Umum')}</span>
+              <span class="text-[11px] font-bold text-[#1565a8]">#${idx + 1}</span>
+            </div>
+            <h4 class="font-bold text-base text-[#0e4575] mb-2">${escapeHtml(p.judul)}</h4>
+          </div>
+          <p class="text-xs font-semibold text-[#1565a8] bg-[#dbeafe] px-3 py-1.5 rounded-lg border border-[#1565a8]/30 mt-3">${escapeHtml(p.jadwal || 'Terjadwal')}</p>
+        </div>
+      `).join('');
+    }
+
+    function renderMembers() {
+      const container = document.getElementById('membersContainer');
+      const query = (document.getElementById('searchMemberInput')?.value || '').trim().toLowerCase();
+      const filtered = (appData.members || []).filter(m =>
+        String(m.nama || '').toLowerCase().includes(query) ||
+        String(m.divisi || '').toLowerCase().includes(query)
+      );
+
+      if (!filtered.length) {
+        container.innerHTML = `<div class="col-span-full p-6 rounded-2xl bg-[#dbeafe] border-2 border-[#1565a8] text-center text-sm font-medium text-[#0e4575]">${query ? 'Tidak ada anggota OSIS yang cocok dengan pencarian.' : 'Belum ada data anggota OSIS.'}</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map((m, idx) => `
+        <div data-canva-id="member-card-${escapeHtml(m.id || idx)}"
+          class="editable-item p-5 rounded-tr-2xl rounded-bl-2xl bg-[#dbeafe] border-2 border-[#1565a8] shadow-sm flex items-start gap-3.5">
+          ${renderAvatarHtml(m.nama, m.foto, 'w-12 h-12 text-base')}
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center justify-between gap-2">
+              <h4 class="font-bold text-sm sm:text-base text-[#0e4575] truncate">${escapeHtml(m.nama)}</h4>
+              ${m.role === 'admin' ? '<span class="px-2 py-0.5 rounded bg-[#eab308] text-[#0e4575] text-[10px] font-bold uppercase shrink-0">Admin</span>' : ''}
+            </div>
+            <p class="text-xs font-semibold text-[#1565a8] mt-0.5">${escapeHtml(m.divisi || 'Anggota OSIS')} &bull; ${escapeHtml(formatAngkatan(m.kelas))}</p>
+            ${m.tugas ? `<p class="text-xs text-[#0e4575] bg-[#f0f8ff] mt-2 p-2 rounded-lg border border-[#1565a8]/25">${escapeHtml(m.tugas)}</p>` : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function parseCsvLine(line) {
+      const result = [];
+      let current = '';
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          inQuotes = !inQuotes;
+        } else if (ch === ',' && !inQuotes) {
+          result.push(current.trim());
+          current = '';
+        } else {
+          current += ch;
+        }
+      }
+      result.push(current.trim());
+      return result;
+    }
+
+    function parseNumberId(val) {
+      const cleaned = String(val ?? '').replace(/[^0-9.-]/g, '');
+      const num = parseFloat(cleaned);
+      return Number.isFinite(num) ? num : 0;
+    }
+
+    async function renderKas() {
+      let rows = DUMMY_KAS;
+      let isLive = false;
+
+      if (isSafeLinkUrl(appData.kasCsvUrl)) {
+        try {
+          const resp = await fetch(appData.kasCsvUrl);
+          if (resp.ok) {
+            const csvText = await resp.text();
+            const lines = csvText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+            if (lines.length > 1) {
+              const parsedRows = lines.slice(1).map(line => {
+                const cols = parseCsvLine(line);
+                return {
+                  tanggal: cols[0] || '-',
+                  keterangan: cols[1] || 'Transaksi Kas',
+                  pemasukan: parseNumberId(cols[2]),
+                  pengeluaran: parseNumberId(cols[3])
+                };
+              }).filter(r => r.tanggal !== '-' || r.pemasukan > 0 || r.pengeluaran > 0);
+
+              if (parsedRows.length > 0) {
+                rows = parsedRows;
+                isLive = true;
+              }
+            }
+          }
+        } catch {
+          rows = DUMMY_KAS;
+          isLive = false;
+        }
+      }
+
+      const badge = document.getElementById('kasSourceBadge');
+      if (badge) {
+        badge.textContent = isLive ? 'Google Sheets Aktif' : 'Data Contoh';
+      }
+
+      let totalIn = 0;
+      let totalOut = 0;
+      let runningSaldo = 0;
+
+      const computed = rows.map(r => {
+        const masuk = Number(r.pemasukan || 0);
+        const keluar = Number(r.pengeluaran || 0);
+        totalIn += masuk;
+        totalOut += keluar;
+        runningSaldo += masuk - keluar;
+        return { ...r, pemasukan: masuk, pengeluaran: keluar, saldo: runningSaldo };
+      });
+
+      document.getElementById('totalPemasukan').textContent = formatRupiah(totalIn);
+      document.getElementById('totalPengeluaran').textContent = formatRupiah(totalOut);
+      document.getElementById('sisaSaldo').textContent = formatRupiah(runningSaldo);
+
+      const tbody = document.getElementById('kasTableBody');
+      tbody.innerHTML = computed.map(r => `
+        <tr class="hover:bg-[#dbeafe]/70 transition">
+          <td class="px-5 py-3 whitespace-nowrap font-medium">${escapeHtml(r.tanggal)}</td>
+          <td class="px-5 py-3">${escapeHtml(r.keterangan)}</td>
+          <td class="px-5 py-3 text-right whitespace-nowrap font-semibold text-emerald-700">${r.pemasukan ? formatRupiah(r.pemasukan) : '-'}</td>
+          <td class="px-5 py-3 text-right whitespace-nowrap font-semibold text-rose-700">${r.pengeluaran ? formatRupiah(r.pengeluaran) : '-'}</td>
+          <td class="px-5 py-3 text-right whitespace-nowrap font-bold text-[#0e4575]">${formatRupiah(r.saldo)}</td>
+        </tr>
+      `).join('');
+
+      renderKasChart(computed);
+    }
+
+    function renderKasChart(rows) {
+      const canvas = document.getElementById('kasLineChart');
+      if (!canvas || typeof Chart === 'undefined') return;
+      if (kasChartInstance) {
+        kasChartInstance.destroy();
+      }
+
+      kasChartInstance = new Chart(canvas, {
+        type: 'line',
+        data: {
+          labels: rows.map(r => r.tanggal),
+          datasets: [
+            {
+              label: 'Pemasukan',
+              data: rows.map(r => r.pemasukan),
+              borderColor: '#1565a8',
+              backgroundColor: 'rgba(21, 101, 168, 0.15)',
+              tension: 0.3,
+              fill: true
+            },
+            {
+              label: 'Pengeluaran',
+              data: rows.map(r => r.pengeluaran),
+              borderColor: '#eab308',
+              backgroundColor: 'rgba(234, 179, 8, 0.2)',
+              tension: 0.3,
+              fill: true
+            },
+            {
+              label: 'Sisa Saldo',
+              data: rows.map(r => r.saldo),
+              borderColor: '#0e4575',
+              backgroundColor: 'rgba(14, 69, 117, 0.08)',
+              borderDash: [5, 5],
+              tension: 0.3,
+              fill: false
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: '#0e4575', font: { weight: 'bold' } } }
+          },
+          scales: {
+            x: { ticks: { color: '#0e4575' }, grid: { color: '#dbeafe' } },
+            y: { ticks: { color: '#0e4575' }, grid: { color: '#dbeafe' } }
+          }
+        }
+      });
+    }
+
+    function renderBerita() {
+      const container = document.getElementById('beritaContainer');
+      const list = appData.berita || [];
+      if (!list.length) {
+        container.innerHTML = `<div class="w-full p-6 rounded-2xl bg-[#dbeafe] border-2 border-[#1565a8] text-center text-sm font-medium text-[#0e4575]">Belum ada berita atau pengumuman.</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map((b, idx) => `
+        <article data-canva-id="berita-card-${escapeHtml(b.id || idx)}"
+          class="editable-item snap-start shrink-0 w-80 sm:w-96 p-5 rounded-tr-3xl rounded-bl-3xl bg-[#dbeafe] border-2 border-[#1565a8] shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2.5">
+              <span class="px-2.5 py-0.5 rounded bg-[#1565a8] text-[#eab308] text-[11px] font-bold">${escapeHtml(b.jenis || 'Informasi')}</span>
+              <span class="text-xs font-semibold text-[#1565a8]">${escapeHtml(b.tanggal || '')}</span>
+            </div>
+            <h4 class="font-bold text-base text-[#0e4575] mb-2">${escapeHtml(b.judul)}</h4>
+            <p class="text-xs sm:text-sm text-[#0e4575] bg-[#f0f8ff] p-3 rounded-xl border border-[#1565a8]/25 leading-relaxed">${escapeHtml(b.deskripsi)}</p>
+          </div>
+          ${isSafeLinkUrl(b.url) ? `
+            <div class="mt-4">
+              <a href="${escapeHtml(b.url)}" target="_blank" rel="noopener noreferrer"
+                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-tr-xl rounded-bl-xl bg-[#1565a8] text-white text-xs font-bold border border-[#eab308] hover:bg-[#0e4575] transition">
+                Buka Tautan &rarr;
+              </a>
+            </div>
+          ` : ''}
+        </article>
+      `).join('');
+    }
+
+    function renderSaran() {
+      const container = document.getElementById('saranContainer');
+      if (isSafeLinkUrl(appData.saranFormUrl)) {
+        container.innerHTML = `
+          <div class="p-4 sm:p-6 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-[#dbeafe] p-3.5 rounded-xl border border-[#1565a8]/40">
+              <span class="text-xs sm:text-sm font-bold text-[#0e4575]">Formulir Aspirasi &amp; Saran Siswa Aktif</span>
+              <a href="${escapeHtml(appData.saranFormUrl)}" target="_blank" rel="noopener noreferrer"
+                class="px-3.5 py-1.5 rounded-lg bg-[#1565a8] text-white text-xs font-bold border border-[#eab308] hover:bg-[#0e4575]">
+                Buka di Tab Baru &rarr;
+              </a>
+            </div>
+            <iframe src="${escapeHtml(appData.saranFormUrl)}" title="Form Kritik dan Saran OSIS"
+              class="w-full h-[520px] rounded-xl border-2 border-[#1565a8] bg-white"></iframe>
+          </div>
+        `;
+      } else {
+        container.innerHTML = `
+          <div class="p-6 sm:p-8 text-center space-y-3 bg-[#f0f8ff]">
+            <span class="inline-block px-3 py-1 rounded bg-[#dbeafe] border border-[#1565a8] text-[#1565a8] text-xs font-bold uppercase">Kotak Aspirasi OSIS</span>
+            <h3 class="text-lg font-bold text-[#0e4575]">Sampaikan Kritik &amp; Saran Anda</h3>
+            <p class="text-xs sm:text-sm text-[#1565a8] max-w-lg mx-auto">
+              Tautan Google Form kritik dan saran belum diatur oleh Admin/Owner. Anda juga dapat menyampaikan aspirasi melalui Instagram resmi OSIS.
+            </p>
+            <div class="pt-2">
+              <a href="${IG_OSIS_URL}" target="_blank" rel="noopener noreferrer"
+                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-tr-xl rounded-bl-xl bg-[#1565a8] text-white text-xs sm:text-sm font-bold border-2 border-[#eab308] hover:bg-[#0e4575] transition">
+                Hubungi OSIS di Instagram
+              </a>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    /* =========================================================
+       MODE EDIT ALA CANVA, ZOOM, DRAG, FORMAT & INSERT
+       ========================================================= */
+    function toggleCanvaEditMode(forceState) {
+      if (forceState && !isAdminOrOwner()) {
+        showToast('Hanya Admin atau Owner yang bisa masuk Mode Edit.');
+        return;
+      }
+      canvaEditActive = typeof forceState === 'boolean' ? forceState : !canvaEditActive;
+      document.body.classList.toggle('canva-edit-mode', canvaEditActive);
+
+      const dock = document.getElementById('canvaDock');
+      if (dock) {
+        dock.classList.toggle('hidden', !canvaEditActive);
+      }
+
+      if (!canvaEditActive) {
+        currentZoom = 1;
+        applyZoomTransform();
+        clearCanvaSelection();
+        showToast('Keluar dari Mode Edit.');
+      } else {
+        showToast('Mode Edit ala Canva aktif! Klik atau geser elemen.');
+      }
+    }
+
+    function toggleDockMinimize() {
+      const body = document.getElementById('canvaDockBody');
+      if (!body) return;
+      body.classList.toggle('hidden');
+    }
+
+    function changeZoom(delta) {
+      currentZoom = Math.min(1.5, Math.max(0.65, Number((currentZoom + delta).toFixed(2))));
+      applyZoomTransform();
+      const label = document.getElementById('zoomPercentLabel');
+      if (label) label.textContent = `${Math.round(currentZoom * 100)}%`;
+    }
+
+    function applyZoomTransform() {
+      const stage = document.getElementById('canvaStage');
+      if (!stage) return;
+      stage.style.transform = currentZoom === 1 ? '' : `scale(${currentZoom})`;
+      stage.style.marginBottom = currentZoom < 1 ? `${(currentZoom - 1) * 100}%` : '';
+    }
+
+    function getCanvaKey(el) {
+      if (!el) return '';
+      if (el.dataset.customId) return `custom:${el.dataset.customId}`;
+      return el.dataset.canvaId || '';
+    }
+
+    function applySavedCanvaStyles() {
+      const map = appData.canvaElements || {};
+      document.querySelectorAll('.editable-item').forEach(el => {
+        const key = el.dataset.canvaId;
+        if (!key || !map[key]) return;
+        const cfg = map[key];
+        applyConfigToDomElement(el, cfg);
+      });
+    }
+
+    function applyConfigToDomElement(el, cfg) {
+      if (!el || !cfg) return;
+      const styles = cfg.styles || {};
+      const allowedProps = [
+        'fontFamily', 'fontSize', 'fontWeight', 'fontStyle',
+        'textAlign', 'color', 'backgroundColor', 'letterSpacing',
+        'lineHeight', 'opacity', 'borderRadius'
+      ];
+      allowedProps.forEach(prop => {
+        if (styles[prop] !== undefined && styles[prop] !== '') {
+          el.style[prop] = styles[prop];
+        }
+      });
+
+      el.classList.remove('canva-effect-shadow', 'canva-effect-gold-glow', 'canva-effect-skew25');
+      if (cfg.effect === 'shadow') el.classList.add('canva-effect-shadow');
+      if (cfg.effect === 'gold-glow') el.classList.add('canva-effect-gold-glow');
+      if (cfg.effect === 'skew25') el.classList.add('canva-effect-skew25');
+
+      const dx = Number(cfg.dx || 0);
+      const dy = Number(cfg.dy || 0);
+      const scale = Number(cfg.scale || 1);
+      if (dx || dy || scale !== 1) {
+        el.style.transform = `translate(${dx}px, ${dy}px) scale(${scale})`;
+      } else if (!el.dataset.customId) {
+        el.style.transform = '';
+      }
+    }
+
+    function attachCanvaInteractions() {
+      document.querySelectorAll('.editable-item').forEach(el => {
+        el.onpointerdown = e => {
+          if (!canvaEditActive) return;
+          if (e.target.closest('.custom-canvas-node')) return;
+          e.stopPropagation();
+          selectCanvaElement(el);
+          startDragCanva(el, e);
+        };
+      });
+    }
+
+    function selectCanvaElement(el) {
+      clearCanvaSelection();
+      selectedCanvaEl = el;
+      if (el) {
+        el.classList.add('is-selected');
+      }
+      syncInspectorWithSelection();
+    }
+
+    function clearCanvaSelection() {
+      if (selectedCanvaEl) {
+        selectedCanvaEl.classList.remove('is-selected');
+      }
+      selectedCanvaEl = null;
+      syncInspectorWithSelection();
+    }
+
+    function isDirectTextLeaf(el) {
+      if (!el) return false;
+      const textTags = ['H1', 'H2', 'H3', 'H4', 'P', 'SPAN', 'A', 'BUTTON', 'LABEL'];
+      return textTags.includes(el.tagName) || Boolean(el.dataset.isTextNode);
+    }
+
+    function syncInspectorWithSelection() {
+      const nameEl = document.getElementById('selectedCanvaName');
+      const txtEditor = document.getElementById('canvaTextEditor');
+      const fontFamilyEl = document.getElementById('canvaFontFamily');
+      const fontSizeEl = document.getElementById('canvaFontSizeNum');
+      const colorEl = document.getElementById('canvaColor');
+      const bgEl = document.getElementById('canvaBgColor');
+      const lsEl = document.getElementById('canvaLetterSpacing');
+      const lhEl = document.getElementById('canvaLineHeight');
+      const scaleEl = document.getElementById('canvaScale');
+      const opEl = document.getElementById('canvaOpacity');
+      const radEl = document.getElementById('canvaRadius');
+      const effEl = document.getElementById('canvaEffect');
+
+      if (!selectedCanvaEl) {
+        if (nameEl) nameEl.textContent = 'Belum ada';
+        if (txtEditor) txtEditor.value = '';
+        return;
+      }
+
+      const key = getCanvaKey(selectedCanvaEl);
+      if (nameEl) nameEl.textContent = key || 'Elemen';
+
+      if (txtEditor) {
+        if (isDirectTextLeaf(selectedCanvaEl)) {
+          txtEditor.disabled = false;
+          txtEditor.value = selectedCanvaEl.textContent || '';
+        } else {
+          txtEditor.disabled = true;
+          txtEditor.value = '';
+        }
+      }
+
+      const comp = window.getComputedStyle(selectedCanvaEl);
+      const cfg = appData.canvaElements[key] || {};
+
+      if (fontFamilyEl) fontFamilyEl.value = cfg.styles?.fontFamily || 'inherit';
+      if (fontSizeEl) {
+        const px = parseInt(cfg.styles?.fontSize || comp.fontSize, 10);
+        fontSizeEl.value = Number.isFinite(px) ? px : '';
+      }
+      if (lsEl) lsEl.value = parseFloat(cfg.styles?.letterSpacing || comp.letterSpacing) || 0;
+      if (lhEl) {
+        const lh = parseFloat(cfg.styles?.lineHeight);
+        lhEl.value = Number.isFinite(lh) ? lh : 1.4;
+      }
+      if (scaleEl) scaleEl.value = cfg.scale || 1;
+      if (opEl) opEl.value = cfg.styles?.opacity ?? comp.opacity ?? 1;
+      if (radEl) radEl.value = cfg.styles?.borderRadius || '';
+      if (effEl) effEl.value = cfg.effect || 'none';
+
+      const rgbToHex = rgb => {
+        const m = String(rgb || '').match(/\d+/g);
+        if (!m || m.length < 3) return '#0e4575';
+        return '#' + m.slice(0, 3).map(x => Number(x).toString(16).padStart(2, '0')).join('');
+      };
+      if (colorEl) colorEl.value = cfg.styles?.color?.startsWith('#') ? cfg.styles.color : rgbToHex(comp.color);
+      if (bgEl) bgEl.value = cfg.styles?.backgroundColor?.startsWith('#') ? cfg.styles.backgroundColor : rgbToHex(comp.backgroundColor);
+    }
+
+    function startDragCanva(el, e) {
+      if (e.button !== undefined && e.button !== 0) return;
+      const key = getCanvaKey(el);
+      if (!key) return;
+
+      if (!appData.canvaElements[key]) {
+        appData.canvaElements[key] = { dx: 0, dy: 0, scale: 1, effect: 'none', styles: {} };
+      }
+      pushUndoHistory();
+
+      const cfg = appData.canvaElements[key];
+      dragState = {
+        el,
+        key,
+        startX: e.clientX,
+        startY: e.clientY,
+        origDx: Number(cfg.dx || 0),
+        origDy: Number(cfg.dy || 0),
+        moved: false
+      };
+      el.classList.add('is-dragging');
+    }
+
+    document.addEventListener('pointermove', e => {
+      if (!dragState || !canvaEditActive) return;
+      const dx = (e.clientX - dragState.startX) / currentZoom;
+      const dy = (e.clientY - dragState.startY) / currentZoom;
+      if (Math.abs(dx) > 2 || Math.abs(dy) > 2) {
+        dragState.moved = true;
+      }
+
+      const newDx = Math.round(dragState.origDx + dx);
+      const newDy = Math.round(dragState.origDy + dy);
+      const cfg = appData.canvaElements[dragState.key];
+      cfg.dx = newDx;
+      cfg.dy = newDy;
+
+      if (dragState.el.dataset.customId) {
+        const node = appData.customNodes.find(n => n.id === dragState.el.dataset.customId);
+        if (node) {
+          node.x = newDx;
+          node.y = newDy;
+        }
+      }
+      applyConfigToDomElement(dragState.el, cfg);
+    });
+
+    document.addEventListener('pointerup', () => {
+      if (!dragState) return;
+      dragState.el.classList.remove('is-dragging');
+      if (dragState.moved) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+      } else {
+        undoStack.pop();
+      }
+      dragState = null;
+    });
+
+    function ensureSelectedConfig() {
+      if (!selectedCanvaEl) {
+        showToast('Klik elemen terlebih dahulu di Mode Edit.');
+        return null;
+      }
+      const key = getCanvaKey(selectedCanvaEl);
+      if (!appData.canvaElements[key]) {
+        appData.canvaElements[key] = { dx: 0, dy: 0, scale: 1, effect: 'none', styles: {} };
+      }
+      if (!appData.canvaElements[key].styles) {
+        appData.canvaElements[key].styles = {};
+      }
+      return { key, cfg: appData.canvaElements[key] };
+    }
+
+    function applySelectedTextContent(newText) {
+      if (!selectedCanvaEl || !isDirectTextLeaf(selectedCanvaEl)) return;
+      saveData(true);
+      selectedCanvaEl.textContent = newText;
+
+      const id = selectedCanvaEl.id;
+      const textKeyMap = {
+        txtHeroBadge: 'heroBadge',
+        txtHeroTitle: 'heroTitle',
+        txtHeroSubtitle: 'heroSubtitle',
+        txtHeroBtn1: 'heroBtn1',
+        txtHeroBtn2: 'heroBtn2',
+        txtVisiSectionTitle: 'visiSectionTitle',
+        txtVisiSectionSub: 'visiSectionSub',
+        txtVisiLabel: 'visiLabel',
+        txtMisiLabel: 'misiLabel',
+        txtProkerTitle: 'prokerTitle',
+        txtProkerSub: 'prokerSub',
+        txtAnggotaTitle: 'anggotaTitle',
+        txtAnggotaSub: 'anggotaSub',
+        txtKasTitle: 'kasTitle',
+        txtKasSub: 'kasSub',
+        txtKasMasukLabel: 'kasMasukLabel',
+        txtKasKeluarLabel: 'kasKeluarLabel',
+        txtKasSaldoLabel: 'kasSaldoLabel',
+        txtKasChartTitle: 'kasChartTitle',
+        txtBeritaTitle: 'beritaTitle',
+        txtBeritaSub: 'beritaSub',
+        txtSaranTitle: 'saranTitle',
+        txtSaranSub: 'saranSub',
+        txtFooterTitle: 'footerTitle',
+        txtFooterSub: 'footerSub',
+        txtIgLabel: 'igLabel'
+      };
+
+      if (id && textKeyMap[id]) {
+        appData.texts[textKeyMap[id]] = newText;
+      } else if (id === 'visiText') {
+        appData.visi = newText;
+      } else if (id === 'misiText') {
+        appData.misi = newText;
+      } else if (selectedCanvaEl.dataset.customId) {
+        const node = appData.customNodes.find(n => n.id === selectedCanvaEl.dataset.customId);
+        if (node) node.text = newText;
+      }
+
+      saveData(false);
+    }
+
+    function applyCanvaStyle(prop, val) {
+      const ctx = ensureSelectedConfig();
+      if (!ctx) return;
+      saveData(true);
+      ctx.cfg.styles[prop] = val;
+      applyConfigToDomElement(selectedCanvaEl, ctx.cfg);
+      saveData(false);
+    }
+
+    function stepFontSize(delta) {
+      const ctx = ensureSelectedConfig();
+      if (!ctx) return;
+      const compPx = parseInt(ctx.cfg.styles.fontSize || window.getComputedStyle(selectedCanvaEl).fontSize, 10) || 16;
+      const nextPx = Math.min(96, Math.max(8, compPx + delta));
+      const numInput = document.getElementById('canvaFontSizeNum');
+      if (numInput) numInput.value = nextPx;
+      applyCanvaStyle('fontSize', `${nextPx}px`);
+    }
+
+    function toggleCanvaBold() {
+      const ctx = ensureSelectedConfig();
+      if (!ctx) return;
+      const current = ctx.cfg.styles.fontWeight || window.getComputedStyle(selectedCanvaEl).fontWeight;
+      const isBold = current === 'bold' || Number(current) >= 600;
+      applyCanvaStyle('fontWeight', isBold ? '400' : '700');
+    }
+
+    function toggleCanvaItalic() {
+      const ctx = ensureSelectedConfig();
+      if (!ctx) return;
+      const current = ctx.cfg.styles.fontStyle || window.getComputedStyle(selectedCanvaEl).fontStyle;
+      applyCanvaStyle('fontStyle', current === 'italic' ? 'normal' : 'italic');
+    }
+
+    function applyCanvaTransform(patch) {
+      const ctx = ensureSelectedConfig();
+      if (!ctx) return;
+      saveData(true);
+      Object.assign(ctx.cfg, patch);
+      applyConfigToDomElement(selectedCanvaEl, ctx.cfg);
+      saveData(false);
+    }
+
+    function applyCanvaEffect(effectName) {
+      const ctx = ensureSelectedConfig();
+      if (!ctx) return;
+      saveData(true);
+      ctx.cfg.effect = effectName;
+      applyConfigToDomElement(selectedCanvaEl, ctx.cfg);
+      saveData(false);
+    }
+
+    function resetSelectedCanvaPos() {
+      const ctx = ensureSelectedConfig();
+      if (!ctx) return;
+      saveData(true);
+      ctx.cfg.dx = 0;
+      ctx.cfg.dy = 0;
+      ctx.cfg.scale = 1;
+      ctx.cfg.effect = 'none';
+      ctx.cfg.styles = {};
+      delete appData.canvaElements[ctx.key];
+      saveData(false);
+      renderAll();
+      selectCanvaElement(document.querySelector(`[data-canva-id="${ctx.key}"]`));
+      showToast('Gaya & posisi elemen direset.');
+    }
+
+    function addCustomNode(nodeData) {
+      if (!isAdminOrOwner()) {
+        showToast('Hanya Admin atau Owner yang bisa menambah elemen.');
+        return;
+      }
+      saveData(true);
+      const id = 'node-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
+      const scrollY = window.scrollY || 120;
+      const newNode = {
+        id,
+        x: 60,
+        y: Math.round(scrollY + 120),
+        ...nodeData
+      };
+      appData.customNodes.push(newNode);
+      saveData(false);
+      renderCustomNodes();
+      const domEl = document.querySelector(`[data-custom-id="${id}"]`);
+      if (domEl) selectCanvaElement(domEl);
+      showToast('Elemen berhasil ditambahkan ke halaman.');
+    }
+
+    function insertTextBox() {
+      addCustomNode({
+        type: 'text',
+        text: 'Kolom Kata Baru',
+        styles: {
+          backgroundColor: '#f0f8ff',
+          color: '#0e4575',
+          fontSize: '18px',
+          fontWeight: '700',
+          borderRadius: '14px'
+        }
+      });
+    }
+
+    function insertShape(shapeType) {
+      if (shapeType === 'circle') {
+        addCustomNode({
+          type: 'shape',
+          shape: 'circle',
+          width: 110,
+          height: 110,
+          styles: { backgroundColor: '#1565a8', borderRadius: '9999px' }
+        });
+      } else if (shapeType === 'triangle') {
+        addCustomNode({
+          type: 'shape',
+          shape: 'triangle',
+          width: 120,
+          height: 110,
+          styles: { backgroundColor: '#eab308' }
+        });
+      } else if (shapeType === 'line25') {
+        addCustomNode({
+          type: 'shape',
+          shape: 'line25',
+          width: 180,
+          height: 12,
+          styles: { backgroundColor: '#1565a8' }
+        });
+      } else {
+        addCustomNode({
+          type: 'shape',
+          shape: 'rect',
+          width: 140,
+          height: 100,
+          styles: { backgroundColor: '#dbeafe', borderRadius: '16px' }
+        });
+      }
+    }
+
+    function insertUploadedPhoto(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === 'string' && isSafeImageUrl(reader.result)) {
+          addCustomNode({
+            type: 'image',
+            src: reader.result,
+            width: 180,
+            height: 130,
+            styles: { borderRadius: '16px' }
+          });
+        }
+      };
+      reader.readAsDataURL(file);
+      event.target.value = '';
+    }
+
+    function insertPhotoFromUrl() {
+      const input = document.getElementById('insertPhotoUrlInput');
+      const url = input?.value.trim() || '';
+      if (!isSafeImageUrl(url)) {
+        showToast('Masukkan URL foto valid (https:// atau http://).');
+        return;
+      }
+      addCustomNode({
+        type: 'image',
+        src: url,
+        width: 190,
+        height: 135,
+        styles: { borderRadius: '16px' }
+      });
+      input.value = '';
+    }
+
+    function deleteSelectedCustomNode() {
+      if (!selectedCanvaEl || !selectedCanvaEl.dataset.customId) {
+        showToast('Pilih elemen tambahan (kolom kata / bangun datar / foto) untuk dihapus.');
+        return;
+      }
+      const nodeId = selectedCanvaEl.dataset.customId;
+      saveData(true);
+      appData.customNodes = appData.customNodes.filter(n => n.id !== nodeId);
+      delete appData.canvaElements[`custom:${nodeId}`];
+      saveData(false);
+      selectedCanvaEl = null;
+      renderCustomNodes();
+      syncInspectorWithSelection();
+      showToast('Elemen dihapus.');
+    }
+
+    function renderCustomNodes() {
+      const layer = document.getElementById('customCanvasLayer');
+      if (!layer) return;
+      const nodes = appData.customNodes || [];
+
+      layer.innerHTML = nodes.map(n => {
+        const key = `custom:${n.id}`;
+        const cfg = appData.canvaElements[key] || {};
+        const x = cfg.dx !== undefined ? cfg.dx : (n.x || 50);
+        const y = cfg.dy !== undefined ? cfg.dy : (n.y || 100);
+
+        if (n.type === 'text') {
+          return `
+            <div data-custom-id="${escapeHtml(n.id)}" data-is-text-node="1"
+              style="left:${x}px;top:${y}px;padding:10px 16px;border:2px solid #1565a8;min-width:120px;"
+              class="custom-canvas-node shadow-md">${escapeHtml(n.text || 'Kolom Kata')}</div>
+          `;
+        }
+        if (n.type === 'image') {
+          return `
+            <div data-custom-id="${escapeHtml(n.id)}"
+              style="left:${x}px;top:${y}px;width:${n.width || 180}px;height:${n.height || 130}px;overflow:hidden;border:2px solid #1565a8;"
+              class="custom-canvas-node shadow-md">
+              <img src="${escapeHtml(n.src)}" alt="Foto Tambahan" onerror="this.onerror=null;this.src='https://placehold.co/180x130/dbeafe/1565a8?text=Foto';" class="w-full h-full object-cover pointer-events-none" />
+            </div>
+          `;
+        }
+        if (n.shape === 'triangle') {
+          return `
+            <div data-custom-id="${escapeHtml(n.id)}"
+              style="left:${x}px;top:${y}px;width:${n.width || 120}px;height:${n.height || 110}px;clip-path:polygon(50% 0%, 0% 100%, 100% 100%);"
+              class="custom-canvas-node"></div>
+          `;
+        }
+        if (n.shape === 'line25') {
+          return `
+            <div data-custom-id="${escapeHtml(n.id)}"
+              style="left:${x}px;top:${y}px;width:${n.width || 180}px;height:${n.height || 12}px;transform:skewX(-25deg);"
+              class="custom-canvas-node rounded"></div>
+          `;
+        }
+        return `
+          <div data-custom-id="${escapeHtml(n.id)}"
+            style="left:${x}px;top:${y}px;width:${n.width || 130}px;height:${n.height || 100}px;border:2px solid #1565a8;"
+            class="custom-canvas-node shadow-sm"></div>
+        `;
+      }).join('');
+
+      layer.querySelectorAll('.custom-canvas-node').forEach(el => {
+        const key = `custom:${el.dataset.customId}`;
+        if (appData.canvaElements[key]) {
+          applyConfigToDomElement(el, appData.canvaElements[key]);
+        }
+        el.onpointerdown = e => {
+          if (!canvaEditActive) return;
+          e.stopPropagation();
+          selectCanvaElement(el);
+          startDragCanva(el, e);
+        };
+      });
+    }
+
+    /* =========================================================
+       PANEL KELOLA WEBSITE (ADMIN & OWNER)
+       ========================================================= */
+    function openAdminPanel(tabName = 'home') {
+      if (!isAdminOrOwner()) {
+        showToast('Akses khusus Admin / Owner.');
+        return;
+      }
+      document.getElementById('adminPanelModal').classList.remove('hidden');
+      switchAdminTab(tabName);
+    }
+
+    function switchAdminTab(tabName) {
+      if (tabName === 'owner' && !isOwner()) {
+        tabName = 'home';
+      }
+      activeAdminTab = tabName;
+      document.querySelectorAll('.admin-tab').forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.className = `admin-tab px-3 py-2 rounded-lg whitespace-nowrap transition ${
+          btn.dataset.tab === 'owner'
+            ? 'bg-[#eab308] text-[#0e4575] font-bold ring-2 ring-[#1565a8]'
+            : active
+              ? 'bg-[#1565a8] text-white font-bold'
+              : 'bg-[#f0f8ff] text-[#0e4575] hover:bg-white'
+        }`;
+      });
+
+      const content = document.getElementById('adminTabContent');
+      if (tabName === 'home') renderAdminHomeTab(content);
+      else if (tabName === 'proker') renderAdminProkerTab(content);
+      else if (tabName === 'anggota') renderAdminAnggotaTab(content);
+      else if (tabName === 'kas') renderAdminKasTab(content);
+      else if (tabName === 'berita') renderAdminBeritaTab(content);
+      else if (tabName === 'saran') renderAdminSaranTab(content);
+      else if (tabName === 'owner') renderAdminOwnerTab(content);
+    }
+
+    function renderAdminHomeTab(container) {
+      container.innerHTML = `
+        <div class="space-y-4">
+          <div class="p-4 rounded-xl bg-[#dbeafe] border border-[#1565a8]/40 space-y-3">
+            <h4 class="font-bold text-[#1565a8]">Background Home &amp; Tautan Instagram</h4>
+            <div>
+              <label class="block text-xs font-bold mb-1">URL Foto Background Home</label>
+              <input id="adminHomeBgInput" type="url" value="${escapeHtml(appData.homeBgUrl || '')}"
+                class="w-full px-3 py-2 rounded-lg bg-white border border-[#1565a8] text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1">URL Instagram OSIS</label>
+              <input id="adminIgUrlInput" type="url" value="${escapeHtml(appData.igUrl || IG_OSIS_URL)}"
+                class="w-full px-3 py-2 rounded-lg bg-white border border-[#1565a8] text-xs" />
+            </div>
+            <button type="button" onclick="saveHomeAndIgSettings()" class="px-4 py-2 rounded-lg bg-[#1565a8] text-white font-bold text-xs border border-[#eab308] hover:bg-[#0e4575]">
+              Simpan Pengaturan
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function saveHomeAndIgSettings() {
+      const bg = document.getElementById('adminHomeBgInput').value.trim();
+      const ig = document.getElementById('adminIgUrlInput').value.trim();
+      if (bg && isSafeImageUrl(bg)) appData.homeBgUrl = bg;
+      if (ig && isSafeLinkUrl(ig)) appData.igUrl = ig;
+      saveData(true);
+      renderAll();
+      showToast('Pengaturan Home & Instagram diperbarui.');
+    }
+
+    function renderAdminProkerTab(container) {
+      container.innerHTML = `
+        <div class="space-y-5">
+          <div class="p-4 rounded-xl bg-[#dbeafe] border border-[#1565a8]/40 space-y-3">
+            <h4 class="font-bold text-[#1565a8]">Visi &amp; Misi OSIS</h4>
+            <div>
+              <label class="block text-xs font-bold mb-1">Visi</label>
+              <textarea id="adminVisiInput" rows="2" class="w-full px-3 py-2 rounded-lg bg-white border border-[#1565a8] text-xs">${escapeHtml(appData.visi)}</textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1">Misi</label>
+              <textarea id="adminMisiInput" rows="3" class="w-full px-3 py-2 rounded-lg bg-white border border-[#1565a8] text-xs">${escapeHtml(appData.misi)}</textarea>
+            </div>
+            <button type="button" onclick="saveVisiMisiAdmin()" class="px-4 py-2 rounded-lg bg-[#1565a8] text-white font-bold text-xs border border-[#eab308]">Simpan Visi &amp; Misi</button>
+          </div>
+
+          <form onsubmit="addProkerAdmin(event)" class="p-4 rounded-xl bg-[#dbeafe] border border-[#1565a8]/40 space-y-3">
+            <h4 class="font-bold text-[#1565a8]">Tambah Program Kerja</h4>
+            <div class="grid sm:grid-cols-3 gap-2.5">
+              <input id="prokerJudulInput" type="text" required placeholder="Judul Proker" class="px-3 py-2 rounded-lg bg-white border border-[#1565a8] text-xs" />
+              <input id="prokerDivisiInput" type="text" required placeholder="Divisi / Sekbid" class="px-3 py-2 rounded-lg bg-white border border-[#1565a8] text-xs" />
+              <input id="prokerJadwalInput" type="text" required placeholder="Jadwal / Status" class="px-3 py-2 rounded-lg bg-white border border-[#1565a8] text-xs" />
+            </div>
+            <button type="submit" class="px-4 py-2 rounded-lg bg-[#eab308] text-[#0e4575] font-bold text-xs border border-[#1565a8]">+ Tambah Proker</button>
+          </form>
+
+          <div class="space-y-2">
+            <h4 class="font-bold text-[#1565a8]">Daftar Program Kerja (${(appData.proker || []).length})</h4>
+            ${(appData.proker || []).map(p => `
+              <div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-white border border-[#1565a8]/30">
+                <div>
+                  <p class="font-bold text-xs sm:text-sm">${escapeHtml(p.judul)}</p>
+                  <p class="text-[11px] text-[#1565a8]">${escapeHtml(p.divisi)} &bull; ${escapeHtml(p.jadwal)}</p>
+                </div>
+                <button type="button" onclick="deleteProkerAdmin('${escapeHtml(p.id)}')" class="px-3 py-1 rounded-lg bg-rose-600 text-white text-xs font-bold">Hapus</button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function saveVisiMisiAdmin() {
+      appData.visi = document.getElementById('adminVisiInput').value;
+      appData.misi = document.getElementById('adminMisiInput').value;
+      saveData(true);
+      renderAll();
+      showToast('Visi dan Misi disimpan.');
+    }
+
+    function addProkerAdmin(e) {
+      e.preventDefault();
+      appData.proker.push({
+        id: 'p-' + Date.now(),
+        judul: document.getElementById('prokerJudulInput').value.trim(),
+        divisi: document.getElementById('prokerDivisiInput').value.trim(),
+        jadwal: document.getElementById('prokerJadwalInput').value.trim()
+      });
+      saveData(true);
+      renderAll();
+      switchAdminTab('proker');
+      showToast('Program kerja ditambahkan.');
+    }
+
+    function deleteProkerAdmin(id) {
+      appData.proker = (appData.proker || []).filter(p => p.id !== id);
+      saveData(true);
+      renderAll();
+      switchAdminTab('proker');
+      showToast('Program kerja dihapus.');
+    }
+
+    function renderAdminAnggotaTab(container) {
+      draftMemberFoto = '';
+      container.innerHTML = `
+        <div class="space-y-5">
+          <form onsubmit="addMemberAdmin(event)" class="p-4 rounded-xl bg-[#dbeafe] border border-[#1565a8]/40 space-y-3">
+            <h4 class="font-bold text-[#1565a8]">Tambah Anggota OSIS</h4>
+            <div class="grid sm:grid-cols-2 gap-2.5">
+              <input id="memberNamaInput" type="text" required placeholder="Nama Lengkap" class="px-3 py-2 rounded-lg bg-white border border-[#1565a8] text-xs" />
+              <input id="memberPinInput" type="text" required placeholder="PIN Login (contoh: 1234)" class="px-3 py-2 rounded-lg bg-white border border-[#1565a8] text-xs" />
+              <input id="memberDivisiInput" type="text" required placeholder="Divisi / Jabatan" class="px-3 py-2 rounded-lg bg-white border border-[#1565a8] text-xs" />
+              <input id="memberKelasInput" type="text" placeholder="Kelas / Angkatan (contoh: 8A atau 2026)" class="px-3 py-2 rounded-lg bg-white border border-[#1565a8] text-xs" />
+            </div>
+            <input id="memberTugasInput" type="text" placeholder="Tugas / Bidang tanggung jawab" class="w-full px-3 py-2 rounded-lg bg-white border border-[#1565a8] text-xs" />
+            <div class="flex flex-wrap items-center gap-3">
+              <label class="px-3 py-1.5 rounded-lg bg-white border border-[#1565a8] text-xs font-semibold cursor-pointer">
+                Upload Foto Profil
+                <input type="file" accept="image/*" onchange="handleMemberPhotoUpload(event)" class="hidden" />
+              </label>
+              <span id="memberPhotoStatus" class="text-xs text-[#1565a8]">Belum ada foto</span>
+            </div>
+            <button type="submit" class="px-4 py-2 rounded-lg bg-[#1565a8] text-white font-bold text-xs border border-[#eab308]">+ Simpan Anggota</button>
+          </form>
+
+          <div class="space-y-2">
+            <h4 class="font-bold text-[#1565a8]">Daftar Anggota (${(appData.members || []).length})</h4>
+            ${(appData.members || []).map(m => `
+              <div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-white border border-[#1565a8]/30">
+                <div class="flex items-center gap-3 min-w-0">
+                  ${renderAvatarHtml(m.nama, m.foto, 'w-10 h-10 text-xs')}
+                  <div class="min-w-0">
+                    <p class="font-bold text-xs sm:text-sm truncate">${escapeHtml(m.nama)} <span class="text-[#1565a8]">(PIN: ${escapeHtml(m.pin)})</span></p>
+                    <p class="text-[11px] text-[#1565a8] truncate">${escapeHtml(m.divisi)} &bull; ${escapeHtml(formatAngkatan(m.kelas))}</p>
+                  </div>
+                </div>
+                <button type="button" onclick="deleteMemberAdmin('${escapeHtml(m.id)}')" class="px-3 py-1 rounded-lg bg-rose-600 text-white text-xs font-bold shrink-0">Hapus</button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function handleMemberPhotoUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === 'string' && isSafeImageUrl(reader.result)) {
+          draftMemberFoto = reader.result;
+          const st = document.getElementById('memberPhotoStatus');
+          if (st) st.textContent = 'Foto siap digunakan';
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function addMemberAdmin(e) {
+      e.preventDefault();
+      appData.members.push({
+        id: 'm-' + Date.now(),
+        nama: document.getElementById('memberNamaInput').value.trim(),
+        pin: document.getElementById('memberPinInput').value.trim(),
+        divisi: document.getElementById('memberDivisiInput').value.trim(),
+        kelas: document.getElementById('memberKelasInput').value.trim(),
+        tugas: document.getElementById('memberTugasInput').value.trim(),
+        foto: draftMemberFoto,
+        role: 'member'
+      });
+      draftMemberFoto = '';
+      saveData(true);
+      renderAll();
+      switchAdminTab('anggota');
+      showToast('Anggota OSIS ditambahkan.');
+    }
+
+    function deleteMemberAdmin(id) {
+      appData.members = (appData.members || []).filter(m => m.id !== id);
+      saveData(true);
+      renderAll();
+      switchAdminTab('anggota');
+      showToast('Anggota dihapus.');
+    }
+
+    function renderAdminKasTab(container) {
+      container.innerHTML = `
+        <div class="p-4 rounded-xl bg-[#dbeafe] border border-[#1565a8]/40 space-y-3">
+          <h4 class="font-bold text-[#1565a8]">Sinkronisasi Google Sheets (Publish to Web CSV)</h4>
+          <p class="text-xs text-[#0e4575]">Urutan kolom CSV: <strong>Tanggal, Keterangan, Pemasukan, Pengeluaran</strong>.</p>
+          <input id="adminKasCsvInput" type="url" value="${escapeHtml(appData.kasCsvUrl || '')}" placeholder="https://docs.google.com/spreadsheets/d/.../pub?output=csv"
+            class="w-full px-3 py-2 rounded-lg bg-white border border-[#1565a8] text-xs" />
+          <button type="button" onclick="saveKasCsvAdmin()" class="px-4 py-2 rounded-lg bg-[#1565a8] text-white font-bold text-xs border border-[#eab308]">Simpan &amp; Muat Ulang Kas</button>
+        </div>
+      `;
+    }
+
+    function saveKasCsvAdmin() {
+      const url = document.getElementById('adminKasCsvInput').value.trim();
+      if (url && !isSafeLinkUrl(url)) {
+        showToast('URL Google Sheets harus diawali https:// atau http://');
+        return;
+      }
+      appData.kasCsvUrl = url;
+      saveData(true);
+      renderKas();
+      showToast('Link Google Sheets disimpan.');
+    }
+
+    function renderAdminBeritaTab(container) {
+      container.innerHTML = `
+        <div class="space-y-5">
+          <form onsubmit="addBeritaAdmin(event)" class="p-4 rounded-xl bg-[#dbeafe] border border-[#1565a8]/40 space-y-3">
+            <h4 class="font-bold text-[#1565a8]">Tambah Berita / Polling</h4>
+            <div class="grid sm:grid-cols-2 gap-2.5">
+              <input id="beritaJudulInput" type="text" required placeholder="Judul Berita / Polling" class="px-3 py-2 rounded-lg bg-white border border-[#1565a8] text-xs" />
+              <input id="beritaTanggalInput" type="text" required placeholder="Tanggal (contoh: 18 Des 2026)" class="px-3 py-2 rounded-lg bg-white border border-[#1565a8] text-xs" />
+              <input id="beritaJenisInput" type="text" placeholder="Jenis (contoh: Polling / Artikel)" class="px-3 py-2 rounded-lg bg-white border border-[#1565a8] text-xs" />
+              <input id="beritaUrlInput" type="url" placeholder="URL Tautan (opsional, https://...)" class="px-3 py-2 rounded-lg bg-white border border-[#1565a8] text-xs" />
+            </div>
+            <textarea id="beritaDescInput" rows="2" required placeholder="Deskripsi singkat..." class="w-full px-3 py-2 rounded-lg bg-white border border-[#1565a8] text-xs"></textarea>
+            <button type="submit" class="px-4 py-2 rounded-lg bg-[#1565a8] text-white font-bold text-xs border border-[#eab308]">+ Publikasikan Berita</button>
+          </form>
+
+          <div class="space-y-2">
+            ${(appData.berita || []).map(b => `
+              <div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-white border border-[#1565a8]/30">
+                <div>
+                  <p class="font-bold text-xs sm:text-sm">${escapeHtml(b.judul)}</p>
+                  <p class="text-[11px] text-[#1565a8]">${escapeHtml(b.tanggal)} &bull; ${escapeHtml(b.jenis || 'Berita')}</p>
+                </div>
+                <button type="button" onclick="deleteBeritaAdmin('${escapeHtml(b.id)}')" class="px-3 py-1 rounded-lg bg-rose-600 text-white text-xs font-bold">Hapus</button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function addBeritaAdmin(e) {
+      e.preventDefault();
+      const url = document.getElementById('beritaUrlInput').value.trim();
+      if (url && !isSafeLinkUrl(url)) {
+        showToast('URL tautan harus diawali https:// atau http://');
+        return;
+      }
+      appData.berita.unshift({
+        id: 'b-' + Date.now(),
+        judul: document.getElementById('beritaJudulInput').value.trim(),
+        tanggal: document.getElementById('beritaTanggalInput').value.trim(),
+        jenis: document.getElementById('beritaJenisInput').value.trim() || 'Pengumuman',
+        deskripsi: document.getElementById('beritaDescInput').value.trim(),
+        url
+      });
+      saveData(true);
+      renderAll();
+      switchAdminTab('berita');
+      showToast('Berita ditambahkan.');
+    }
+
+    function deleteBeritaAdmin(id) {
+      appData.berita = (appData.berita || []).filter(b => b.id !== id);
+      saveData(true);
+      renderAll();
+      switchAdminTab('berita');
+      showToast('Berita dihapus.');
+    }
+
+    function renderAdminSaranTab(container) {
+      container.innerHTML = `
+        <div class="p-4 rounded-xl bg-[#dbeafe] border border-[#1565a8]/40 space-y-3">
+          <h4 class="font-bold text-[#1565a8]">Tautan Google Form Kritik &amp; Saran</h4>
+          <input id="adminSaranUrlInput" type="url" value="${escapeHtml(appData.saranFormUrl || '')}" placeholder="https://docs.google.com/forms/d/e/.../viewform?embedded=true"
+            class="w-full px-3 py-2 rounded-lg bg-white border border-[#1565a8] text-xs" />
+          <button type="button" onclick="saveSaranUrlAdmin()" class="px-4 py-2 rounded-lg bg-[#1565a8] text-white font-bold text-xs border border-[#eab308]">Simpan Link Form</button>
+        </div>
+      `;
+    }
+
+    function saveSaranUrlAdmin() {
+      const url = document.getElementById('adminSaranUrlInput').value.trim();
+      if (url && !isSafeLinkUrl(url)) {
+        showToast('URL form harus diawali https:// atau http://');
+        return;
+      }
+      appData.saranFormUrl = url;
+      saveData(true);
+      renderSaran();
+      showToast('Tautan Kritik & Saran disimpan.');
+    }
+
+    function renderAdminOwnerTab(container) {
+      if (!isOwner()) return;
+      container.innerHTML = `
+        <div class="space-y-5">
+          <div class="p-4 rounded-xl bg-[#dbeafe] border border-[#1565a8]/40 space-y-3">
+            <h4 class="font-bold text-[#1565a8]">Pengaturan Akun Owner</h4>
+            <div class="grid sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-xs font-bold mb-1">Nama Owner</label>
+                <input id="ownerNamaInput" type="text" value="${escapeHtml(appData.ownerAccount.nama)}" class="w-full px-3 py-2 rounded-lg bg-white border border-[#1565a8] text-xs" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold mb-1">PIN Owner</label>
+                <input id="ownerPinInput" type="text" value="${escapeHtml(appData.ownerAccount.pin)}" class="w-full px-3 py-2 rounded-lg bg-white border border-[#1565a8] text-xs" />
+              </div>
+            </div>
+            <button type="button" onclick="saveOwnerAccount()" class="px-4 py-2 rounded-lg bg-[#1565a8] text-white font-bold text-xs border border-[#eab308]">Simpan Akun Owner</button>
+          </div>
+
+          <div class="p-4 rounded-xl bg-[#dbeafe] border border-[#1565a8]/40 space-y-2.5">
+            <h4 class="font-bold text-[#1565a8]">Atur Role Admin Anggota OSIS</h4>
+            ${(appData.members || []).length ? (appData.members || []).map(m => `
+              <div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-white border border-[#1565a8]/30">
+                <div>
+                  <p class="font-bold text-xs sm:text-sm">${escapeHtml(m.nama)}</p>
+                  <p class="text-[11px] text-[#1565a8]">Status saat ini: <strong>${m.role === 'admin' ? 'Admin' : 'Anggota'}</strong></p>
+                </div>
+                <button type="button" onclick="toggleMemberAdminRole('${escapeHtml(m.id)}')" class="px-3 py-1.5 rounded-lg ${m.role === 'admin' ? 'bg-amber-500 text-[#0e4575]' : 'bg-[#1565a8] text-white'} text-xs font-bold">
+                  ${m.role === 'admin' ? 'Jadikan Anggota' : 'Jadikan Admin'}
+                </button>
+              </div>
+            `).join('') : '<p class="text-xs text-[#1565a8]">Tambahkan anggota di tab Anggota OSIS terlebih dahulu.</p>'}
+          </div>
+        </div>
+      `;
+    }
+
+    function saveOwnerAccount() {
+      const nama = document.getElementById('ownerNamaInput').value.trim();
+      const pin = document.getElementById('ownerPinInput').value.trim();
+      if (!nama || !pin) {
+        showToast('Nama dan PIN Owner tidak boleh kosong.');
+        return;
+      }
+      appData.ownerAccount.nama = nama;
+      appData.ownerAccount.pin = pin;
+      saveData(true);
+      if (isOwner()) {
+        saveSession({ ...appData.ownerAccount, role: 'owner' });
+      }
+      showToast('Akun Owner diperbarui.');
+    }
+
+    function toggleMemberAdminRole(memberId) {
+      const target = (appData.members || []).find(m => m.id === memberId);
+      if (!target) return;
+      target.role = target.role === 'admin' ? 'member' : 'admin';
+      saveData(true);
+      renderMembers();
+      switchAdminTab('owner');
+      showToast(`Role ${target.nama} diperbarui menjadi ${target.role.toUpperCase()}.`);
+    }
+
+     /* =========================================================
+       INISIALISASI HALAMAN & REAL-TIME SYNC FIREBASE
+       ========================================================= */
+    window.addEventListener('DOMContentLoaded', () => {
+      renderAll();
+
+      if (typeof dbRef !== 'undefined') {
+        dbRef.on('value', (snapshot) => {
+          const cloudData = snapshot.val();
+          if (cloudData) {
+            const base = cloneDefaultData();
+            appData = {
+              ...base,
+              ...cloudData,
+              igUrl: cloudData.igUrl || IG_OSIS_URL,
+              canvaElements: cloudData.canvaElements || {},
+              customNodes: Array.isArray(cloudData.customNodes) ? cloudData.customNodes : [],
+              proker: Array.isArray(cloudData.proker) ? cloudData.proker : base.proker,
+              members: Array.isArray(cloudData.members) ? cloudData.members : base.members,
+              berita: Array.isArray(cloudData.berita) ? cloudData.berita : base.berita,
+              texts: { ...base.texts, ...(cloudData.texts || {}) },
+              ownerAccount: { ...base.ownerAccount, ...(cloudData.ownerAccount || {}) }
+            };
+            try {
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+            } catch {}
+            renderAll();
+          } else {
+            // Unggah data awal jika database Firebase masih kosong
+            syncToCloud();
+          }
+        });
+      }
+    });
+  </script>
+</body>
+</html>
